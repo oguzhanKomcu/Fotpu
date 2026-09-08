@@ -29,6 +29,17 @@ export interface TranslationSchema {
     reply: string;
     follow: string;
     following: string;
+    removeSavedConfirmTitle: string;
+    removeSavedConfirmMessage: string;
+    removeSavedConfirmButton: string;
+    alreadySavedTitle: string;
+    alreadySavedMessage: string;
+    keepSaved: string;
+    loginRequiredToSave: string;
+    loginRequiredToComment: string;
+    loginRequired: string;
+    commentsLoading: string;
+    justNow: string;
   };
   auth: {
     appTitle: string;

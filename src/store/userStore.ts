@@ -1,12 +1,17 @@
 import { create } from 'zustand';
 import { UserProfileDto } from '@/types/user';
 import { PostDto } from '@/types/post';
+import { ExtendedPostDto } from '@/services/mock/testData';
 import { userService } from '@/services/api/userService';
 import { postService } from '@/services/api/postService';
+import { socialService } from '@/services/api/socialService';
+import { useAuthStore } from './authStore';
+import { useOutfitStore } from './outfitStore';
+import { mmkvStorage } from '@/services/storage/mmkv';
 
 interface UserState {
   profile: UserProfileDto | null;
-  userPosts: PostDto[];
+  userPosts: ExtendedPostDto[];
   activeTab: 'combos' | 'outfits';
   isLoading: boolean;
   error: string | null;
@@ -27,23 +32,109 @@ export const useUserStore = create<UserState>((set) => ({
   fetchProfile: async (userId?: string) => {
     try {
       set({ isLoading: true, error: null });
-      const profile = userId
-        ? await userService.getUserProfile(userId)
-        : await userService.getCurrentUser();
+      const currentUser = useAuthStore.getState().user;
+      const isMe = !userId || userId === currentUser?.id;
+
+      let profile: UserProfileDto;
+      if (isMe) {
+        profile = await userService.getCurrentUser();
+        if (profile) {
+          useAuthStore.getState().updateUser(profile);
+        }
+      } else {
+        try {
+          profile = await userService.getUserProfile(userId!);
+        } catch {
+          profile = await userService.getCurrentUser();
+        }
+      }
+
+      // Fetch fresh followers & following counts from DB
+      const targetId = profile?.id || currentUser?.id;
+      if (targetId) {
+        try {
+          const [followersRes, followingRes] = await Promise.allSettled([
+            socialService.getFollowers(targetId, 1, 1),
+            socialService.getFollowing(targetId, 1, 1),
+          ]);
+
+          let fCount = profile?.followersCount;
+          let fingCount = profile?.followingCount;
+
+          if (followersRes.status === 'fulfilled') {
+            fCount = followersRes.value.totalCount;
+          }
+          if (followingRes.status === 'fulfilled') {
+            fingCount = followingRes.value.totalCount;
+          }
+
+          profile = {
+            ...profile,
+            followersCount: fCount ?? profile?.followersCount ?? 0,
+            followingCount: fingCount ?? profile?.followingCount ?? 0,
+          };
+        } catch {
+          // ignore count error
+        }
+      }
+
       set({ profile, isLoading: false });
     } catch (error: any) {
       set({ error: error.message || 'Profil yüklenemedi', isLoading: false });
     }
   },
 
-  fetchUserPosts: async () => {
+  fetchUserPosts: async (userId?: string) => {
     try {
-      const response = await postService.getFeed(1, 20);
+      const currentUser = useAuthStore.getState().user;
+      const targetUserId = userId || currentUser?.id;
+      const response = await postService.getFeed(1, 50);
       if (response.value?.items) {
-        set({ userPosts: response.value.items });
+        const rawItems = response.value.items;
+        const matchingItems = targetUserId
+          ? rawItems.filter((item) => item.userId === targetUserId)
+          : rawItems;
+        const finalItems = matchingItems.length > 0 ? matchingItems : rawItems;
+
+        const existingFeedItems = useOutfitStore.getState().feedItems || [];
+        const existingFeedMap = new Map(existingFeedItems.map((i) => [i.id, i]));
+        const userRatingsFromStorage =
+          mmkvStorage.getItem<Record<string, number>>('fotpu_user_ratings') || {};
+
+        const mapped: ExtendedPostDto[] = finalItems.map((item) => {
+          const isCurrentUser = currentUser && item.userId === currentUser.id;
+          const fromFeed = existingFeedMap.get(item.id);
+          const userRating = fromFeed?.userRating ?? userRatingsFromStorage[item.id] ?? undefined;
+          return {
+            ...item,
+            username: isCurrentUser
+              ? (currentUser.username || currentUser.fullName || 'Benim Profilim')
+              : (item.username || `user_${(item.userId || '1234').substring(0, 6)}`),
+            userAvatarUrl: isCurrentUser
+              ? (currentUser.profilePictureUrl || (currentUser as any).avatarUrl)
+              : item.userAvatarUrl,
+            averageRating: item.averageRating ?? 0,
+            totalVotes: item.totalVotes ?? 0,
+            userRating,
+            comments: fromFeed?.comments || [],
+            commentsCount: fromFeed?.commentsCount ?? fromFeed?.comments?.length ?? 0,
+            topComments: fromFeed?.topComments || [],
+            isSaved: fromFeed?.isSaved ?? item.isSaved ?? false,
+            isLiked: fromFeed?.isLiked ?? item.isLiked ?? false,
+          };
+        });
+
+        set({ userPosts: mapped });
+
+        // Fetch comments for all user posts in background so comments and counts display accurately
+        mapped.forEach((p) => {
+          if (p.id) {
+            useOutfitStore.getState().fetchComments(p.id);
+          }
+        });
       }
     } catch (error: any) {
-      console.warn('[UserStore] Error fetching user posts:', error.message);
+      console.log('[UserStore] Error fetching user posts:', error.message);
     }
   },
 

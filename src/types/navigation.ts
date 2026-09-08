@@ -10,9 +10,15 @@ export type AuthStackParamList = {
 
 export type ProfileStackParamList = {
   ProfileMain: { username?: string } | undefined;
+  ProfileFeed: { initialPostId?: string } | undefined;
   EditProfile: undefined;
   Settings: undefined;
   SavedOutfits: undefined;
+  FollowList: {
+    initialTab?: 'followers' | 'following';
+    userId?: string;
+    username?: string;
+  };
 };
 
 export type AppTabParamList = {

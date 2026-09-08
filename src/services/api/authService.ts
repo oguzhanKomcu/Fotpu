@@ -10,6 +10,7 @@ import {
 
 export const authService = {
   login: async (command: LoginUserCommand): Promise<LoginResponse> => {
+    console.log('[AuthService] Attempting login to:', apiClient.defaults.baseURL, '/api/users/login with:', command.emailOrUsername);
     const response = await apiClient.post<any>('/api/users/login', command);
     const raw = response.data;
     return {

@@ -19,6 +19,7 @@ export interface PostDto {
   username?: string;
   userAvatarUrl?: string | null;
   isSaved?: boolean;
+  savesCount?: number;
   isLiked?: boolean;
   userRating?: number;
 }

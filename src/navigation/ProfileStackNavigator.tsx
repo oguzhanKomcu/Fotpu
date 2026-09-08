@@ -3,6 +3,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ProfileStackParamList } from '@/types/navigation';
 import { ProfileScreen } from '@/screens/profile/ProfileScreen';
 import { SettingsScreen } from '@/screens/profile/SettingsScreen';
+import { ProfileFeedScreen } from '@/screens/profile/ProfileFeedScreen';
+import { FollowListScreen } from '@/screens/profile/FollowListScreen';
 
 const Stack = createNativeStackNavigator<ProfileStackParamList>();
 
@@ -15,6 +17,16 @@ export const ProfileStackNavigator: React.FC = () => {
       }}
     >
       <Stack.Screen name="ProfileMain" component={ProfileScreen} />
+      <Stack.Screen
+        name="FollowList"
+        component={FollowListScreen}
+        options={{ animation: 'slide_from_right' }}
+      />
+      <Stack.Screen
+        name="ProfileFeed"
+        component={ProfileFeedScreen}
+        options={{ animation: 'slide_from_right' }}
+      />
       <Stack.Screen
         name="Settings"
         component={SettingsScreen}

@@ -8,10 +8,9 @@ export const ratingService = {
 
   // Alias for compatibility
   rateOutfit: async (payload: { outfitId: string; rating: number }): Promise<void> => {
-    // Map 1.0-10.0 or 1-5 to int score
     await apiClient.post('/api/ratings', {
       postId: payload.outfitId,
-      score: Math.round(payload.rating),
+      score: payload.rating,
     });
   },
 };

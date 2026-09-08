@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Alert,
   StyleSheet,
   StatusBar,
 } from 'react-native';
@@ -14,6 +13,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '@/types/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { useTranslation } from '@/store/languageStore';
+import { useAlertStore } from '@/store/alertStore';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { getLocalizedAuthError } from '@/utils/authErrorHelper';
@@ -24,6 +24,7 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   const { login, isLoading } = useAuthStore();
   const { t } = useTranslation();
+  const { showError } = useAlertStore();
 
   const [emailOrUsername, setEmailOrUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -68,7 +69,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
       console.log('[Login Error Debug]:', err?.message, err?.response?.status, JSON.stringify(err?.response?.data));
       const localizedError = getLocalizedAuthError(err);
       setServerError(localizedError);
-      Alert.alert(t('common.error'), localizedError);
+      showError(localizedError, t('common.error'));
     }
   };
 

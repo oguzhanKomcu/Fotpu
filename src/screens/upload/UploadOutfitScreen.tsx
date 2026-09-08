@@ -4,13 +4,13 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  Alert,
   StyleSheet,
   StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useOutfitStore } from '@/store/outfitStore';
 import { useTranslation } from '@/store/languageStore';
+import { useAlertStore } from '@/store/alertStore';
 import { useNavigation } from '@react-navigation/native';
 import { FotpuImage } from '@/components/common/FotpuImage';
 import { Input } from '@/components/common/Input';
@@ -19,6 +19,7 @@ import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
 import Svg, { Path } from 'react-native-svg';
 
 import { PermissionService } from '@/services/permissions/permissionService';
+import { getLocalizedAuthError } from '@/utils/authErrorHelper';
 
 const SAMPLE_OUTFIT_PRESETS = [
   {
@@ -63,6 +64,7 @@ export const UploadOutfitScreen: React.FC = () => {
   const navigation = useNavigation();
   const { createOutfitPost } = useOutfitStore();
   const { t } = useTranslation();
+  const { showError, showSuccess, showWarning } = useAlertStore();
 
   const [selectedPresetId, setSelectedPresetId] = useState<string | null>(SAMPLE_OUTFIT_PRESETS[0].id);
   const [imageUri, setImageUri] = useState<string>(SAMPLE_OUTFIT_PRESETS[0].url);
@@ -99,8 +101,8 @@ export const UploadOutfitScreen: React.FC = () => {
       }
 
       if (result.errorCode) {
-        console.warn('Gallery pick errorCode:', result.errorCode, result.errorMessage);
-        Alert.alert(t('common.error'), result.errorMessage || 'Galeriden fotoğraf seçilemedi.');
+        console.log('Gallery pick errorCode:', result.errorCode, result.errorMessage);
+        showError(result.errorMessage || 'Galeriden fotoğraf seçilemedi.', t('common.error'));
         return;
       }
 
@@ -109,8 +111,8 @@ export const UploadOutfitScreen: React.FC = () => {
         setSelectedPresetId(null);
       }
     } catch (error: any) {
-      console.warn('Gallery pick error:', error);
-      Alert.alert(t('common.error'), 'Galeriden fotoğraf seçilemedi.');
+      console.log('Gallery pick error:', error);
+      showError('Galeriden fotoğraf seçilemedi.', t('common.error'));
     }
   };
 
@@ -118,7 +120,7 @@ export const UploadOutfitScreen: React.FC = () => {
     try {
       const granted = await PermissionService.requestCameraPermission();
       if (!granted) {
-        Alert.alert(t('upload.permissionNeeded'), t('upload.cameraPermissionDesc'));
+        showWarning(t('upload.cameraPermissionDesc'), t('upload.permissionNeeded'));
         return;
       }
 
@@ -132,8 +134,8 @@ export const UploadOutfitScreen: React.FC = () => {
         setSelectedPresetId(null);
       }
     } catch (error: any) {
-      console.warn('Camera capture error:', error);
-      Alert.alert(t('common.error'), 'Kamera açılamadı.');
+      console.log('Camera capture error:', error);
+      showError('Kamera açılamadı.', t('common.error'));
     }
   };
 
@@ -148,7 +150,7 @@ export const UploadOutfitScreen: React.FC = () => {
 
   const handlePublish = async () => {
     if (!description.trim()) {
-      Alert.alert(t('common.error'), t('upload.missingInfo'));
+      showWarning(t('upload.missingInfo'));
       return;
     }
 
@@ -168,11 +170,12 @@ export const UploadOutfitScreen: React.FC = () => {
         tags,
       });
 
-      Alert.alert(t('common.success'), t('upload.successMessage'), [
-        { text: t('common.ok'), onPress: () => navigation.goBack() },
-      ]);
+      showSuccess(t('upload.successMessage'), t('common.success'), () => {
+        navigation.goBack();
+      });
     } catch (err: any) {
-      Alert.alert(t('common.error'), err.message || t('upload.errorMessage'));
+      const localizedError = getLocalizedAuthError(err) || t('upload.errorMessage');
+      showError(localizedError, t('common.error'));
     } finally {
       setIsUploading(false);
     }

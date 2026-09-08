@@ -14,15 +14,15 @@ export const getLocalizedAuthError = (error: any): string => {
     return i18n.t('auth.errors.networkError');
   }
 
-  const status = error.response?.status;
-  const detail = (
-    error.response?.data?.detail ||
+  const status = error.response?.status || error.response?.data?.statusCode;
+  const rawError =
     error.response?.data?.error ||
+    error.response?.data?.detail ||
     error.response?.data?.title ||
     error.response?.data?.message ||
     error.message ||
-    ''
-  ).toLowerCase();
+    '';
+  const detail = (typeof rawError === 'string' ? rawError : JSON.stringify(rawError)).toLowerCase();
 
   // 401 / 400 Invalid Credentials
   if (
@@ -32,6 +32,8 @@ export const getLocalizedAuthError = (error: any): string => {
     detail.includes('geçersiz') ||
     detail.includes('hatalı') ||
     detail.includes('şifre') ||
+    detail.includes('e-posta') ||
+    detail.includes('kullanıcı') ||
     detail.includes('bulunamadı') ||
     detail.includes('not found') ||
     detail.includes('password')
@@ -57,14 +59,8 @@ export const getLocalizedAuthError = (error: any): string => {
     return i18n.t('auth.errors.serverError');
   }
 
-  if (error.response?.data?.detail) {
-    return error.response.data.detail;
-  }
-  if (error.response?.data?.message) {
-    return error.response.data.message;
-  }
-  if (error.message && typeof error.message === 'string' && error.message !== 'Error') {
-    return error.message;
+  if (typeof rawError === 'string' && rawError.length > 0 && rawError !== 'Error') {
+    return rawError;
   }
 
   return i18n.t('auth.errors.unknownError');

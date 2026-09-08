@@ -19,10 +19,12 @@ import { CommentsBottomSheet } from '@/components/outfit/CommentsBottomSheet';
 import { RatingModal } from '@/components/rating/RatingModal';
 import { ExtendedPostDto, MOCK_CURRENT_USER } from '@/services/mock/testData';
 import { socialService } from '@/services/api/socialService';
+import { useAuthStore } from '@/store/authStore';
 import Svg, { Path } from 'react-native-svg';
 
 export const DiscoverScreen: React.FC = () => {
   const { t } = useTranslation();
+  const currentUser = useAuthStore((s) => s.user);
   const {
     feedItems,
     fetchFeed,
@@ -31,7 +33,9 @@ export const DiscoverScreen: React.FC = () => {
     toggleSave,
     submitRating,
     addComment,
+    fetchComments,
     toggleCommentLike,
+    isCommentsLoading,
   } = useOutfitStore();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -141,14 +145,15 @@ export const DiscoverScreen: React.FC = () => {
     });
 
     try {
+      const activeUserId = currentUser?.id || MOCK_CURRENT_USER.id;
       if (isCurrentlyFollowing) {
         await socialService.unfollowUser({
-          followerId: MOCK_CURRENT_USER.id,
+          followerId: activeUserId,
           followingId: userId,
         });
       } else {
         await socialService.followUser({
-          followerId: MOCK_CURRENT_USER.id,
+          followerId: activeUserId,
           followingId: userId,
         });
       }
@@ -159,6 +164,7 @@ export const DiscoverScreen: React.FC = () => {
 
   const handleOpenComments = (postId: string) => {
     setActiveCommentsPostId(postId);
+    fetchComments(postId);
   };
 
   const handleCloseComments = () => {
@@ -256,6 +262,7 @@ export const DiscoverScreen: React.FC = () => {
           <CommentsBottomSheet
             visible={!!activeCommentsPostId}
             comments={activePost.comments || []}
+            isLoading={isCommentsLoading}
             onClose={handleCloseComments}
             onAddComment={handleAddComment}
             onToggleCommentLike={handleToggleCommentLike}
@@ -531,6 +538,7 @@ export const DiscoverScreen: React.FC = () => {
         <CommentsBottomSheet
           visible={!!activeCommentsPostId}
           comments={activePost.comments || []}
+          isLoading={isCommentsLoading}
           onClose={handleCloseComments}
           onAddComment={handleAddComment}
           onToggleCommentLike={handleToggleCommentLike}

@@ -8,9 +8,11 @@ import {
   Animated,
 } from 'react-native';
 import { ExtendedPostDto, MOCK_CURRENT_USER } from '@/services/mock/testData';
+import { normalizeRating } from '@/utils/rating';
 import { FotpuImage } from '../common/FotpuImage';
 import { ImageViewerModal } from '../common/ImageViewerModal';
 import { useTranslation } from '@/store/languageStore';
+import { useAuthStore } from '@/store/authStore';
 import Svg, { Path } from 'react-native-svg';
 
 interface OutfitCardProps {
@@ -28,16 +30,22 @@ interface OutfitCardProps {
 
 export const OutfitCard = memo<OutfitCardProps>(({
   outfit,
+  onLikePress,
   onSavePress,
   onRatePress,
   onCommentsPress,
   onUserPress,
-  showFollowButton,
-  isFollowing,
+  showFollowButton = false,
+  isFollowing = false,
   onFollowPress,
   onImagePress,
 }) => {
   const { t } = useTranslation();
+  const currentUser = useAuthStore((s) => s.user);
+  const myAvatar =
+    currentUser?.profilePictureUrl ||
+    (currentUser as any)?.avatarUrl ||
+    MOCK_CURRENT_USER.avatarUrl;
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastOpacity = useRef(new Animated.Value(0)).current;
@@ -58,49 +66,50 @@ export const OutfitCard = memo<OutfitCardProps>(({
     const willBeSaved = !outfit.isSaved;
     onSavePress?.(outfit.id);
 
-    const msg = willBeSaved ? t('common.savedSuccess') : t('common.unsavedSuccess');
-    setToastMessage(msg);
+    if (willBeSaved) {
+      setToastMessage(t('common.savedSuccess'));
 
-    if (toastTimeoutRef.current) {
-      clearTimeout(toastTimeoutRef.current);
-    }
+      if (toastTimeoutRef.current) {
+        clearTimeout(toastTimeoutRef.current);
+      }
 
-    toastOpacity.setValue(0);
-    toastTranslateY.setValue(8);
+      toastOpacity.setValue(0);
+      toastTranslateY.setValue(8);
 
-    Animated.parallel([
-      Animated.timing(toastOpacity, {
-        toValue: 1,
-        duration: 180,
-        useNativeDriver: true,
-      }),
-      Animated.timing(toastTranslateY, {
-        toValue: 0,
-        duration: 180,
-        useNativeDriver: true,
-      }),
-    ]).start();
-
-    toastTimeoutRef.current = setTimeout(() => {
       Animated.parallel([
         Animated.timing(toastOpacity, {
-          toValue: 0,
-          duration: 220,
+          toValue: 1,
+          duration: 180,
           useNativeDriver: true,
         }),
         Animated.timing(toastTranslateY, {
-          toValue: -6,
-          duration: 220,
+          toValue: 0,
+          duration: 180,
           useNativeDriver: true,
         }),
-      ]).start(() => {
-        setToastMessage(null);
-      });
-    }, 1500);
+      ]).start();
+
+      toastTimeoutRef.current = setTimeout(() => {
+        Animated.parallel([
+          Animated.timing(toastOpacity, {
+            toValue: 0,
+            duration: 220,
+            useNativeDriver: true,
+          }),
+          Animated.timing(toastTranslateY, {
+            toValue: -6,
+            duration: 220,
+            useNativeDriver: true,
+          }),
+        ]).start(() => {
+          setToastMessage(null);
+        });
+      }, 1500);
+    }
   };
 
   const commentsCount = outfit.commentsCount || (outfit.comments?.length || 0);
-  const ratingScore = outfit.averageRating || 8.0;
+  const ratingScore = normalizeRating(outfit.averageRating);
   const ratingsCount = outfit.totalVotes || 0;
 
   return (
@@ -114,12 +123,12 @@ export const OutfitCard = memo<OutfitCardProps>(({
         >
           <View style={styles.avatarWrapper}>
             <FotpuImage
-              uri={outfit.userAvatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200'}
+              uri={outfit.userAvatarUrl}
               style={styles.avatarImage}
             />
           </View>
           <Text style={styles.usernameText}>
-            {outfit.username || 'FotpuStyle'}
+            {outfit.username || (outfit.userId ? `@user_${outfit.userId.substring(0, 6)}` : 'FotpuStyle')}
           </Text>
         </TouchableOpacity>
 
@@ -273,10 +282,12 @@ export const OutfitCard = memo<OutfitCardProps>(({
             </Text>
           </TouchableOpacity>
 
-          <View style={styles.starScoreBox}>
-            <Text style={styles.starIcon}>★</Text>
-            <Text style={styles.starScoreNumber}>{ratingScore.toFixed(1)}</Text>
-          </View>
+          {ratingsCount > 0 ? (
+            <View style={styles.starScoreBox}>
+              <Text style={styles.starIcon}>★</Text>
+              <Text style={styles.starScoreNumber}>{ratingScore.toFixed(1)}</Text>
+            </View>
+          ) : null}
         </View>
       </View>
 
@@ -291,7 +302,7 @@ export const OutfitCard = memo<OutfitCardProps>(({
       {outfit.description ? (
         <Text style={styles.captionText}>
           <Text style={styles.captionUsername}>
-            {outfit.username || 'FotpuStyle'}{' '}
+            {outfit.username || (outfit.userId ? `@user_${outfit.userId.substring(0, 6)}` : 'FotpuStyle')}{' '}
           </Text>
           <Text style={styles.captionBody}>{outfit.description}</Text>
         </Text>
@@ -328,7 +339,7 @@ export const OutfitCard = memo<OutfitCardProps>(({
       >
         <View style={styles.inlineUserAvatar}>
           <FotpuImage
-            uri={MOCK_CURRENT_USER.avatarUrl}
+            uri={myAvatar}
             style={styles.inlineAvatarImg}
           />
         </View>

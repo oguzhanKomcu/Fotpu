@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   StatusBar,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useUserStore } from '@/store/userStore';
@@ -30,10 +31,24 @@ export const ProfileScreen: React.FC = () => {
     setActiveTab,
   } = useUserStore();
 
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const loadData = async () => {
+    await Promise.allSettled([
+      fetchProfile(currentUser?.id),
+      fetchUserPosts(currentUser?.id),
+    ]);
+  };
+
   useEffect(() => {
-    fetchProfile(currentUser?.id);
-    fetchUserPosts(currentUser?.id);
+    loadData();
   }, [currentUser?.id]);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await loadData();
+    setIsRefreshing(false);
+  };
 
   const activeUser = profile || currentUser;
 
@@ -69,7 +84,18 @@ export const ProfileScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} style={styles.scrollContainer}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        style={styles.scrollContainer}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={handleRefresh}
+            colors={['#7E47EB']}
+            tintColor="#7E47EB"
+          />
+        }
+      >
         {/* Profile Card Header */}
         <View style={styles.profileHeader}>
           <View style={styles.avatarWrapper}>
@@ -89,26 +115,46 @@ export const ProfileScreen: React.FC = () => {
 
           {/* Followers / Following */}
           <View style={styles.statsRow}>
-            <View style={styles.statBox}>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() =>
+                navigation.navigate('FollowList', {
+                  initialTab: 'followers',
+                  userId: activeUser?.id,
+                  username: activeUser?.username || undefined,
+                })
+              }
+              style={styles.statBox}
+            >
               <Text style={styles.statNumber}>
-                {activeUser?.followersCount || 0}
+                {activeUser?.followersCount ?? 0}
               </Text>
               <Text style={styles.statLabel}>{t('profile.followers')}</Text>
-            </View>
+            </TouchableOpacity>
             <View style={styles.statDivider} />
-            <View style={styles.statBox}>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() =>
+                navigation.navigate('FollowList', {
+                  initialTab: 'following',
+                  userId: activeUser?.id,
+                  username: activeUser?.username || undefined,
+                })
+              }
+              style={styles.statBox}
+            >
               <Text style={styles.statNumber}>
-                {activeUser?.followingCount || 0}
+                {activeUser?.followingCount ?? 0}
               </Text>
               <Text style={styles.statLabel}>{t('profile.following')}</Text>
-            </View>
+            </TouchableOpacity>
           </View>
 
           {/* Style Score Badge */}
           <View style={styles.scoreBadge}>
             <Text style={styles.scoreStar}>⭐</Text>
             <Text style={styles.scoreText}>
-              {t('profile.totalStyleScore')}: {(activeUser?.userScore || 8450).toLocaleString()}
+              {t('profile.totalStyleScore')}: {(activeUser?.userScore ?? 0).toLocaleString()}
             </Text>
           </View>
 
@@ -124,43 +170,10 @@ export const ProfileScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
 
-        {/* Tab Switcher */}
-        <View style={styles.tabBar}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => setActiveTab('combos')}
-            style={[
-              styles.tabBtn,
-              activeTab === 'combos' && styles.tabBtnActive,
-            ]}
-          >
-            <Text
-              style={[
-                styles.tabBtnText,
-                activeTab === 'combos' && styles.tabBtnTextActive,
-              ]}
-            >
-              {t('profile.aiCombos')}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => setActiveTab('outfits')}
-            style={[
-              styles.tabBtn,
-              activeTab === 'outfits' && styles.tabBtnActive,
-            ]}
-          >
-            <Text
-              style={[
-                styles.tabBtnText,
-                activeTab === 'outfits' && styles.tabBtnTextActive,
-              ]}
-            >
-              {t('profile.myOutfits')}
-            </Text>
-          </TouchableOpacity>
+        {/* Section Header: My Outfits */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>{t('profile.myOutfits')}</Text>
+          <Text style={styles.postCountBadge}>{userPosts.length} {t('profile.myOutfits')}</Text>
         </View>
 
         {/* 2-Column Outfit Grid */}
@@ -172,7 +185,12 @@ export const ProfileScreen: React.FC = () => {
             </View>
           ) : (
             userPosts.map((item) => (
-              <View key={item.id} style={styles.gridItem}>
+              <TouchableOpacity
+                key={item.id}
+                activeOpacity={0.85}
+                onPress={() => navigation.navigate('ProfileFeed', { initialPostId: item.id })}
+                style={styles.gridItem}
+              >
                 <View style={styles.gridImageWrapper}>
                   <FotpuImage
                     uri={item.mediaUrl || item.thumbnailUrl}
@@ -186,11 +204,13 @@ export const ProfileScreen: React.FC = () => {
                   <View style={styles.gridRatingRow}>
                     <Text style={styles.gridRatingStar}>⭐</Text>
                     <Text style={styles.gridRatingText}>
-                      {(item.averageRating || 8.5).toFixed(1)} / 5 ({item.totalVotes || 12})
+                      {item.totalVotes && item.totalVotes > 0
+                        ? `${(item.averageRating || 0).toFixed(1)} / 5 (${item.totalVotes})`
+                        : t('discover.firstToRate')}
                     </Text>
                   </View>
                 </View>
-              </View>
+              </TouchableOpacity>
             ))
           )}
         </View>
@@ -324,29 +344,28 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#333333',
   },
-  tabBar: {
+  sectionHeader: {
     flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-  },
-  tabBtn: {
-    flex: 1,
-    paddingVertical: 14,
     alignItems: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 6,
+    backgroundColor: '#FAF9F8',
   },
-  tabBtnActive: {
-    borderBottomColor: '#7e47eb',
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#181110',
   },
-  tabBtnText: {
-    fontSize: 14,
+  postCountBadge: {
+    fontSize: 13,
     fontWeight: '700',
-    color: '#888888',
-  },
-  tabBtnTextActive: {
-    color: '#7e47eb',
+    color: '#7E47EB',
+    backgroundColor: '#ECEAFE',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
   },
   gridContainer: {
     flexDirection: 'row',

@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   ScrollView,
   Switch,
-  Alert,
   Modal,
   StyleSheet,
   StatusBar,
@@ -13,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthStore } from '@/store/authStore';
 import { useTranslation } from '@/store/languageStore';
+import { useAlertStore } from '@/store/alertStore';
 import { useNavigation } from '@react-navigation/native';
 import { SupportedLanguage } from '@/localization/types';
 
@@ -20,16 +20,21 @@ export const SettingsScreen: React.FC = () => {
   const navigation = useNavigation();
   const logout = useAuthStore((state) => state.logout);
   const { t, currentLanguage, setLanguage, supportedLanguages } = useTranslation();
+  const { showAlert } = useAlertStore();
 
   const [isPushEnabled, setIsPushEnabled] = useState(true);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
 
   const handleLogout = () => {
-    Alert.alert(t('settings.logoutConfirmTitle'), t('settings.logoutConfirmMessage'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('settings.logout'), style: 'destructive', onPress: () => logout() },
-    ]);
+    showAlert({
+      type: 'warning',
+      title: t('settings.logoutConfirmTitle'),
+      message: t('settings.logoutConfirmMessage'),
+      confirmText: t('settings.logout'),
+      cancelText: t('common.cancel'),
+      onConfirm: () => logout(),
+    });
   };
 
   const handleSelectLanguage = (code: SupportedLanguage) => {

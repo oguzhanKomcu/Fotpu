@@ -41,7 +41,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             mmkvStorage.setItem(MMKVKeys.USER_DATA, freshUser);
             set({ user: freshUser });
           })
-          .catch((err) => console.warn('[AuthStore] Failed to refresh profile on launch:', err.message));
+          .catch((err) => console.log('[AuthStore] Failed to refresh profile on launch:', err.message));
 
         set({ user: cachedUser, isAuthenticated: true, isLoading: false });
       } else {

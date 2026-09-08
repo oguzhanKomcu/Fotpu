@@ -32,7 +32,9 @@ export const HomeScreen: React.FC = () => {
     toggleSave,
     submitRating,
     addComment,
+    fetchComments,
     toggleCommentLike,
+    isCommentsLoading,
   } = useOutfitStore();
 
   const [activeCommentsPostId, setActiveCommentsPostId] = useState<string | null>(null);
@@ -46,6 +48,7 @@ export const HomeScreen: React.FC = () => {
 
   const handleOpenComments = (postId: string) => {
     setActiveCommentsPostId(postId);
+    fetchComments(postId);
   };
 
   const handleCloseComments = () => {
@@ -164,6 +167,7 @@ export const HomeScreen: React.FC = () => {
         <CommentsBottomSheet
           visible={!!activeCommentsPostId}
           comments={activePost.comments || []}
+          isLoading={isCommentsLoading}
           onClose={handleCloseComments}
           onAddComment={handleAddComment}
           onToggleCommentLike={handleToggleCommentLike}

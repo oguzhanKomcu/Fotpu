@@ -35,6 +35,7 @@ const processQueue = (error: Error | null, token: string | null = null) => {
 // Request Interceptor: Attach Bearer JWT Token
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
+    config.baseURL = ENV.API_BASE_URL;
     const tokens = await secureStorage.getTokens();
     if (tokens?.accessToken && config.headers) {
       config.headers.Authorization = `Bearer ${tokens.accessToken}`;
@@ -50,7 +51,12 @@ apiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    const isAuthRoute =
+      originalRequest?.url?.includes('/login') ||
+      originalRequest?.url?.includes('/register') ||
+      originalRequest?.url?.includes('/refresh-token');
+
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthRoute) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });

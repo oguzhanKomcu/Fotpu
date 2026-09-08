@@ -79,11 +79,16 @@ class OfflineSyncManager {
         });
         console.log(`[OfflineSyncManager] Task ${task.id} (${task.type}) synchronized successfully.`);
       } catch (error: any) {
-        console.warn(`[OfflineSyncManager] Failed to sync task ${task.id}:`, error.message);
-        if (task.retryCount < 2) {
-          remainingTasks.push({ ...task, retryCount: task.retryCount + 1 });
+        const isClientError = error.response && error.response.status >= 400 && error.response.status < 500;
+        if (isClientError) {
+          console.log(`[OfflineSyncManager] Task ${task.id} rejected by server (${error.response.status}). Dropping.`);
         } else {
-          console.warn(`[OfflineSyncManager] Task ${task.id} exceeded max retries. Dropping.`);
+          console.log(`[OfflineSyncManager] Failed to sync task ${task.id}:`, error.message);
+          if (task.retryCount < 2) {
+            remainingTasks.push({ ...task, retryCount: task.retryCount + 1 });
+          } else {
+            console.log(`[OfflineSyncManager] Task ${task.id} exceeded max retries. Dropping.`);
+          }
         }
       }
     }
@@ -91,6 +96,10 @@ class OfflineSyncManager {
     mmkvStorage.setItem(MMKVKeys.OFFLINE_SYNC_QUEUE, remainingTasks);
     mmkvStorage.setItem(MMKVKeys.LAST_SYNC_TIMESTAMP, Date.now());
     this.isSyncing = false;
+  }
+
+  public clearQueue(): void {
+    mmkvStorage.setItem(MMKVKeys.OFFLINE_SYNC_QUEUE, []);
   }
 }
 

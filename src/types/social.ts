@@ -13,4 +13,5 @@ export interface UserFollowDto {
   username: string;
   fullName?: string | null;
   profilePictureUrl?: string | null;
+  isFollowing?: boolean;
 }
