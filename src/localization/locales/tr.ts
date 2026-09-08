@@ -33,6 +33,9 @@ export const tr: TranslationSchema = {
     loginRequired: 'Giriş Gerekli',
     commentsLoading: 'Yorumlar yükleniyor...',
     justNow: 'şimdi',
+    replyingTo: 'Yanıtlanıyor:',
+    viewReplies: 'Yanıtları gör',
+    hideReplies: 'Yanıtları gizle',
   },
   auth: {
     appTitle: 'Fotpu',

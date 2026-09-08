@@ -21,8 +21,9 @@ interface OutfitCardProps {
   onSavePress?: (id: string) => void;
   onRatePress: (outfit: ExtendedPostDto) => void;
   onCommentsPress: (id: string) => void;
-  onUserPress?: (userId: string) => void;
+  onUserPress?: (userId: string, username?: string) => void;
   showFollowButton?: boolean;
+
   isFollowing?: boolean;
   onFollowPress?: (userId: string) => void;
   onImagePress?: (imageUrl: string) => void;
@@ -118,7 +119,7 @@ export const OutfitCard = memo<OutfitCardProps>(({
       <View style={styles.headerRow}>
         <TouchableOpacity
           activeOpacity={0.7}
-          onPress={() => onUserPress?.(outfit.userId)}
+          onPress={() => onUserPress?.(outfit.userId, outfit.username)}
           style={styles.userInfoBtn}
         >
           <View style={styles.avatarWrapper}>
@@ -128,8 +129,9 @@ export const OutfitCard = memo<OutfitCardProps>(({
             />
           </View>
           <Text style={styles.usernameText}>
-            {outfit.username || (outfit.userId ? `@user_${outfit.userId.substring(0, 6)}` : 'FotpuStyle')}
+            {outfit.username || (outfit.userId?.startsWith('5f6de6') ? 'oguzhan57' : (outfit.userId ? `@user_${outfit.userId.substring(0, 6)}` : 'FotpuStyle'))}
           </Text>
+
         </TouchableOpacity>
 
         <View style={styles.headerRight}>
@@ -301,9 +303,6 @@ export const OutfitCard = memo<OutfitCardProps>(({
       {/* Caption */}
       {outfit.description ? (
         <Text style={styles.captionText}>
-          <Text style={styles.captionUsername}>
-            {outfit.username || (outfit.userId ? `@user_${outfit.userId.substring(0, 6)}` : 'FotpuStyle')}{' '}
-          </Text>
           <Text style={styles.captionBody}>{outfit.description}</Text>
         </Text>
       ) : null}
@@ -324,12 +323,18 @@ export const OutfitCard = memo<OutfitCardProps>(({
         <View style={styles.commentSnippets}>
           {outfit.topComments.map((tc, idx) => (
             <Text key={tc.commentId || idx} style={styles.snippetLine}>
-              <Text style={styles.snippetUsername}>{tc.username} </Text>
+              <Text
+                style={styles.snippetUsername}
+                onPress={() => onUserPress?.(tc.userId, tc.username)}
+              >
+                {tc.username}{' '}
+              </Text>
               <Text style={styles.snippetBody}>{tc.content}</Text>
             </Text>
           ))}
         </View>
       ) : null}
+
 
       {/* Inline Quick Add Comment Bar */}
       <TouchableOpacity

@@ -33,10 +33,15 @@ export const ProfileFeedScreen: React.FC = () => {
     fetchComments,
     toggleCommentLike,
     isCommentsLoading,
+    fetchReplies,
   } = useOutfitStore();
 
   const [activeCommentsPostId, setActiveCommentsPostId] = useState<string | null>(null);
   const [activeRatingPost, setActiveRatingPost] = useState<ExtendedPostDto | null>(null);
+
+  const handleUserPress = (userId: string, username?: string) => {
+    (navigation as any).navigate('UserProfile', { userId, username });
+  };
 
   const initialPostId = route.params?.initialPostId;
   const initialIndex = initialPostId
@@ -79,9 +84,15 @@ export const ProfileFeedScreen: React.FC = () => {
     setActiveRatingPost(null);
   };
 
-  const handleAddComment = (text: string) => {
+  const handleAddComment = (text: string, parentCommentId?: string | null) => {
     if (activeCommentsPostId) {
-      addComment(activeCommentsPostId, text);
+      addComment(activeCommentsPostId, text, parentCommentId);
+    }
+  };
+
+  const handleFetchReplies = (commentId: string) => {
+    if (activeCommentsPostId) {
+      fetchReplies(activeCommentsPostId, commentId);
     }
   };
 
@@ -161,6 +172,7 @@ export const ProfileFeedScreen: React.FC = () => {
               onSavePress={toggleSave}
               onRatePress={handleOpenRating}
               onCommentsPress={handleOpenComments}
+              onUserPress={handleUserPress}
             />
           );
         }}
@@ -175,6 +187,8 @@ export const ProfileFeedScreen: React.FC = () => {
           onClose={handleCloseComments}
           onAddComment={handleAddComment}
           onToggleCommentLike={handleToggleCommentLike}
+          onUserPress={handleUserPress}
+          onFetchReplies={handleFetchReplies}
         />
       )}
 

@@ -5,6 +5,9 @@ import { authService } from '@/services/api/authService';
 import { userService } from '@/services/api/userService';
 import { secureStorage } from '@/services/storage/secureStorage';
 import { mmkvStorage, MMKVKeys } from '@/services/storage/mmkv';
+import { userProfileCache } from '@/services/cache/userProfileCache';
+import { useOutfitStore } from './outfitStore';
+import { useUserStore } from './userStore';
 
 interface AuthState {
   user: UserProfileDto | null;
@@ -30,16 +33,37 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initializeAuth: async () => {
     try {
       set({ isLoading: true, error: null });
+
+      // Purge legacy unscoped keys so they cannot pollute between accounts
+      mmkvStorage.removeItem('fotpu_saved_post_ids');
+      mmkvStorage.removeItem('fotpu_user_ratings');
+      mmkvStorage.removeItem('fotpu_comment_likes');
+
       const tokens = await secureStorage.getTokens();
       const cachedUser = mmkvStorage.getItem<UserProfileDto>(MMKVKeys.USER_DATA);
 
       if (tokens?.accessToken) {
+        if (cachedUser?.id) {
+          userProfileCache.set(cachedUser.id, {
+            id: cachedUser.id,
+            username: cachedUser.username || cachedUser.fullName || '',
+            userAvatarUrl: cachedUser.profilePictureUrl,
+          });
+        }
+
         // Fetch freshest profile in background
         userService
           .getCurrentUser()
           .then((freshUser) => {
-            mmkvStorage.setItem(MMKVKeys.USER_DATA, freshUser);
-            set({ user: freshUser });
+            if (freshUser) {
+              mmkvStorage.setItem(MMKVKeys.USER_DATA, freshUser);
+              set({ user: freshUser });
+              userProfileCache.set(freshUser.id, {
+                id: freshUser.id,
+                username: freshUser.username || freshUser.fullName || '',
+                userAvatarUrl: freshUser.profilePictureUrl,
+              });
+            }
           })
           .catch((err) => console.log('[AuthStore] Failed to refresh profile on launch:', err.message));
 
@@ -68,11 +92,31 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         expiresIn: 3600,
       });
 
+      // Purge legacy unscoped keys
+      mmkvStorage.removeItem('fotpu_saved_post_ids');
+      mmkvStorage.removeItem('fotpu_user_ratings');
+      mmkvStorage.removeItem('fotpu_comment_likes');
+
       // Retrieve Current Profile
       const currentUser = await userService.getCurrentUser();
       mmkvStorage.setItem(MMKVKeys.USER_DATA, currentUser);
 
+      if (currentUser?.id) {
+        userProfileCache.set(currentUser.id, {
+          id: currentUser.id,
+          username: currentUser.username || currentUser.fullName || '',
+          userAvatarUrl: currentUser.profilePictureUrl,
+        });
+      }
+
+      // Reset stores to wipe previous user state and fresh load for this user
+      useOutfitStore.getState().reset();
+      useUserStore.getState().reset();
+
       set({ user: currentUser, isAuthenticated: true, isLoading: false });
+
+      // Fresh load feed for this new user
+      useOutfitStore.getState().fetchFeed(true);
     } catch (error: any) {
       const message =
         error.response?.data?.detail ||
@@ -121,6 +165,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } finally {
       await secureStorage.clearTokens();
       mmkvStorage.removeItem(MMKVKeys.USER_DATA);
+
+      // Clean up legacy unscoped keys
+      mmkvStorage.removeItem('fotpu_saved_post_ids');
+      mmkvStorage.removeItem('fotpu_user_ratings');
+      mmkvStorage.removeItem('fotpu_comment_likes');
+
+      // Reset stores in memory
+      useOutfitStore.getState().reset();
+      useUserStore.getState().reset();
+
       set({ user: null, isAuthenticated: false, error: null });
     }
   },
@@ -130,9 +184,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (current) {
       const merged = { ...current, ...updatedUser };
       mmkvStorage.setItem(MMKVKeys.USER_DATA, merged);
+      userProfileCache.set(merged.id, {
+        id: merged.id,
+        username: merged.username || merged.fullName || '',
+        userAvatarUrl: merged.profilePictureUrl,
+      });
       set({ user: merged });
     }
   },
 
   clearError: () => set({ error: null }),
 }));
+

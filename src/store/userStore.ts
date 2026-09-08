@@ -7,7 +7,8 @@ import { postService } from '@/services/api/postService';
 import { socialService } from '@/services/api/socialService';
 import { useAuthStore } from './authStore';
 import { useOutfitStore } from './outfitStore';
-import { mmkvStorage } from '@/services/storage/mmkv';
+import { mmkvStorage, getUserRatingsKey } from '@/services/storage/mmkv';
+import { userProfileCache } from '@/services/cache/userProfileCache';
 
 interface UserState {
   profile: UserProfileDto | null;
@@ -20,6 +21,7 @@ interface UserState {
   fetchProfile: (userId?: string) => Promise<void>;
   fetchUserPosts: (userId?: string) => Promise<void>;
   setActiveTab: (tab: 'combos' | 'outfits') => void;
+  reset: () => void;
 }
 
 export const useUserStore = create<UserState>((set) => ({
@@ -91,28 +93,35 @@ export const useUserStore = create<UserState>((set) => ({
       const response = await postService.getFeed(1, 50);
       if (response.value?.items) {
         const rawItems = response.value.items;
+        // Strictly filter by target user ID. Do NOT fallback to all feed items if user has 0 posts!
         const matchingItems = targetUserId
           ? rawItems.filter((item) => item.userId === targetUserId)
-          : rawItems;
-        const finalItems = matchingItems.length > 0 ? matchingItems : rawItems;
+          : [];
+        const finalItems = matchingItems;
 
         const existingFeedItems = useOutfitStore.getState().feedItems || [];
         const existingFeedMap = new Map(existingFeedItems.map((i) => [i.id, i]));
         const userRatingsFromStorage =
-          mmkvStorage.getItem<Record<string, number>>('fotpu_user_ratings') || {};
+          mmkvStorage.getItem<Record<string, number>>(getUserRatingsKey(currentUser?.id)) || {};
 
         const mapped: ExtendedPostDto[] = finalItems.map((item) => {
           const isCurrentUser = currentUser && item.userId === currentUser.id;
           const fromFeed = existingFeedMap.get(item.id);
           const userRating = fromFeed?.userRating ?? userRatingsFromStorage[item.id] ?? undefined;
+          const cachedAuthor = userProfileCache.get(item.userId);
+
+          const username = isCurrentUser
+            ? (currentUser.username || currentUser.fullName || 'Benim Profilim')
+            : (cachedAuthor?.username || item.username || (item.userId?.startsWith('5f6de6') ? 'oguzhan57' : (item.userId ? `user_${item.userId.substring(0, 6)}` : 'FotpuStyle')));
+
+          const userAvatarUrl = isCurrentUser
+            ? (currentUser.profilePictureUrl || (currentUser as any).avatarUrl)
+            : (cachedAuthor?.userAvatarUrl || item.userAvatarUrl);
+
           return {
             ...item,
-            username: isCurrentUser
-              ? (currentUser.username || currentUser.fullName || 'Benim Profilim')
-              : (item.username || `user_${(item.userId || '1234').substring(0, 6)}`),
-            userAvatarUrl: isCurrentUser
-              ? (currentUser.profilePictureUrl || (currentUser as any).avatarUrl)
-              : item.userAvatarUrl,
+            username,
+            userAvatarUrl,
             averageRating: item.averageRating ?? 0,
             totalVotes: item.totalVotes ?? 0,
             userRating,
@@ -132,13 +141,27 @@ export const useUserStore = create<UserState>((set) => ({
             useOutfitStore.getState().fetchComments(p.id);
           }
         });
+      } else {
+        set({ userPosts: [] });
       }
     } catch (error: any) {
       console.log('[UserStore] Error fetching user posts:', error.message);
+      set({ userPosts: [] });
     }
   },
 
   setActiveTab: (tab: 'combos' | 'outfits') => {
     set({ activeTab: tab });
   },
+
+  reset: () => {
+    set({
+      profile: null,
+      userPosts: [],
+      activeTab: 'combos',
+      isLoading: false,
+      error: null,
+    });
+  },
 }));
+

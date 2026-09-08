@@ -20,9 +20,13 @@ import { RatingModal } from '@/components/rating/RatingModal';
 import { ExtendedPostDto, MOCK_CURRENT_USER } from '@/services/mock/testData';
 import { socialService } from '@/services/api/socialService';
 import { useAuthStore } from '@/store/authStore';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '@/types/navigation';
 import Svg, { Path } from 'react-native-svg';
 
 export const DiscoverScreen: React.FC = () => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
   const currentUser = useAuthStore((s) => s.user);
   const {
@@ -36,6 +40,7 @@ export const DiscoverScreen: React.FC = () => {
     fetchComments,
     toggleCommentLike,
     isCommentsLoading,
+    fetchReplies,
   } = useOutfitStore();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -179,9 +184,15 @@ export const DiscoverScreen: React.FC = () => {
     setActiveRatingPost(null);
   };
 
-  const handleAddComment = (text: string) => {
+  const handleAddComment = (text: string, parentCommentId?: string | null) => {
     if (activeCommentsPostId) {
-      addComment(activeCommentsPostId, text);
+      addComment(activeCommentsPostId, text, parentCommentId);
+    }
+  };
+
+  const handleFetchReplies = (commentId: string) => {
+    if (activeCommentsPostId) {
+      fetchReplies(activeCommentsPostId, commentId);
     }
   };
 
@@ -201,6 +212,10 @@ export const DiscoverScreen: React.FC = () => {
     setSearchQuery('');
     setSelectedCategory('all');
     setSelectedSeason('all');
+  };
+
+  const handleUserPress = (userId: string, username?: string) => {
+    navigation.navigate('UserProfile', { userId, username });
   };
 
   // If a post is clicked, render the Full Feed View (Home-style large cards starting at clicked post)
@@ -250,6 +265,7 @@ export const DiscoverScreen: React.FC = () => {
               onSavePress={toggleSave}
               onRatePress={handleOpenRating}
               onCommentsPress={handleOpenComments}
+              onUserPress={handleUserPress}
               showFollowButton={item.userId !== MOCK_CURRENT_USER.id}
               isFollowing={followedUserIds.has(item.userId)}
               onFollowPress={handleToggleFollow}
@@ -266,6 +282,8 @@ export const DiscoverScreen: React.FC = () => {
             onClose={handleCloseComments}
             onAddComment={handleAddComment}
             onToggleCommentLike={handleToggleCommentLike}
+            onUserPress={handleUserPress}
+            onFetchReplies={handleFetchReplies}
           />
         )}
 
@@ -542,6 +560,8 @@ export const DiscoverScreen: React.FC = () => {
           onClose={handleCloseComments}
           onAddComment={handleAddComment}
           onToggleCommentLike={handleToggleCommentLike}
+          onUserPress={handleUserPress}
+          onFetchReplies={handleFetchReplies}
         />
       )}
 

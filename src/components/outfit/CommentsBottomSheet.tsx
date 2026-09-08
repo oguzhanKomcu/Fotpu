@@ -23,8 +23,10 @@ interface CommentsBottomSheetProps {
   comments: ExtendedCommentDto[];
   isLoading?: boolean;
   onClose: () => void;
-  onAddComment: (text: string) => void;
+  onAddComment: (text: string, parentCommentId?: string | null) => void;
   onToggleCommentLike?: (commentId: string) => void;
+  onUserPress?: (userId: string, username?: string) => void;
+  onFetchReplies?: (commentId: string) => void;
 }
 
 export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
@@ -34,6 +36,8 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
   onClose,
   onAddComment,
   onToggleCommentLike,
+  onUserPress,
+  onFetchReplies,
 }) => {
   const { t } = useTranslation();
   const currentUser = useAuthStore((s) => s.user);
@@ -42,19 +46,41 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
     (currentUser as any)?.avatarUrl ||
     MOCK_CURRENT_USER.avatarUrl;
   const [commentText, setCommentText] = useState('');
+  const [replyingTo, setReplyingTo] = useState<{
+    commentId: string;
+    username: string;
+  } | null>(null);
+  const [expandedReplyIds, setExpandedReplyIds] = useState<Set<string>>(new Set());
   const inputRef = useRef<TextInput>(null);
 
   const handlePost = () => {
     if (!commentText.trim()) return;
-    onAddComment(commentText.trim());
+    onAddComment(commentText.trim(), replyingTo?.commentId || null);
     setCommentText('');
+    setReplyingTo(null);
   };
 
-  const handleReplyPress = (username?: string) => {
-    if (username) {
-      setCommentText(`@${username} `);
-      inputRef.current?.focus();
-    }
+  const handleReplyPress = (comment: ExtendedCommentDto) => {
+    const author = comment.username || 'User';
+    setReplyingTo({
+      commentId: comment.commentId,
+      username: author,
+    });
+    setCommentText(`@${author} `);
+    inputRef.current?.focus();
+  };
+
+  const handleToggleReplies = (commentId: string) => {
+    setExpandedReplyIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(commentId)) {
+        next.delete(commentId);
+      } else {
+        next.add(commentId);
+        onFetchReplies?.(commentId);
+      }
+      return next;
+    });
   };
 
   return (
@@ -120,17 +146,30 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
               comments.map((comment) => (
                 <View key={comment.commentId} style={styles.commentRow}>
                   {/* Avatar */}
-                  <View style={styles.avatarWrapper}>
+                  <TouchableOpacity
+                    activeOpacity={0.75}
+                    onPress={() => {
+                      onClose();
+                      onUserPress?.(comment.userId, comment.username);
+                    }}
+                    style={styles.avatarWrapper}
+                  >
                     <FotpuImage
                       uri={comment.userAvatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200'}
                       style={styles.avatarImage}
                     />
-                  </View>
+                  </TouchableOpacity>
 
                   {/* Comment Content */}
                   <View style={styles.contentCol}>
                     <Text style={styles.commentText}>
-                      <Text style={styles.usernameText}>
+                      <Text
+                        onPress={() => {
+                          onClose();
+                          onUserPress?.(comment.userId, comment.username);
+                        }}
+                        style={styles.usernameText}
+                      >
                         {comment.username || 'User'}{' '}
                       </Text>
                       {comment.replyToUsername ? (
@@ -140,6 +179,7 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
                       ) : null}
                       <Text style={styles.bodyText}>{comment.content}</Text>
                     </Text>
+
 
                     {/* Meta: Timestamp, Likes Count & Reply */}
                     <View style={styles.metaRow}>
@@ -151,12 +191,117 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
                       )}
                       <TouchableOpacity
                         activeOpacity={0.7}
-                        onPress={() => handleReplyPress(comment.username)}
+                        onPress={() => handleReplyPress(comment)}
                         style={styles.replyBtn}
                       >
                         <Text style={styles.replyText}>{t('common.reply')}</Text>
                       </TouchableOpacity>
                     </View>
+
+                    {/* View/Hide Replies Accordion */}
+                    {((comment.replyCount ?? 0) > 0 || (comment.replies && comment.replies.length > 0)) && (
+                      <TouchableOpacity
+                        activeOpacity={0.7}
+                        onPress={() => handleToggleReplies(comment.commentId)}
+                        style={styles.viewRepliesBtn}
+                      >
+                        <View style={styles.viewRepliesLine} />
+                        <Text style={styles.viewRepliesText}>
+                          {expandedReplyIds.has(comment.commentId)
+                            ? (t('common.hideReplies') || 'Yanıtları gizle')
+                            : `${t('common.viewReplies') || 'Yanıtları gör'} (${Math.max(comment.replyCount || 0, comment.replies?.length || 0)})`}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+
+                    {/* Nested Replies List */}
+                    {expandedReplyIds.has(comment.commentId) && comment.replies && comment.replies.length > 0 && (
+                      <View style={styles.repliesList}>
+                        {comment.replies.map((reply) => (
+                          <View key={reply.commentId} style={styles.replyRow}>
+                            {/* Reply Avatar */}
+                            <TouchableOpacity
+                              activeOpacity={0.75}
+                              onPress={() => {
+                                onClose();
+                                onUserPress?.(reply.userId, reply.username);
+                              }}
+                              style={styles.replyAvatarWrapper}
+                            >
+                              <FotpuImage
+                                uri={reply.userAvatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200'}
+                                style={styles.replyAvatarImage}
+                              />
+                            </TouchableOpacity>
+
+                            {/* Reply Content */}
+                            <View style={styles.replyContentCol}>
+                              <Text style={styles.commentText}>
+                                <Text
+                                  onPress={() => {
+                                    onClose();
+                                    onUserPress?.(reply.userId, reply.username);
+                                  }}
+                                  style={styles.usernameText}
+                                >
+                                  {reply.username || 'User'}{' '}
+                                </Text>
+                                <Text style={styles.bodyText}>{reply.content}</Text>
+                              </Text>
+
+                              <View style={styles.metaRow}>
+                                <Text style={styles.timeText}>{reply.timeAgo || t('common.justNow')}</Text>
+                                {(reply.likesCount ?? 0) > 0 && (
+                                  <Text style={styles.metaLikesText}>
+                                    {reply.likesCount} {t('discover.likesCount') || 'beğeni'}
+                                  </Text>
+                                )}
+                                <TouchableOpacity
+                                  activeOpacity={0.7}
+                                  onPress={() => handleReplyPress(comment)}
+                                  style={styles.replyBtn}
+                                >
+                                  <Text style={styles.replyText}>{t('common.reply')}</Text>
+                                </TouchableOpacity>
+                              </View>
+                            </View>
+
+                            {/* Reply Like Button */}
+                            <TouchableOpacity
+                              activeOpacity={0.6}
+                              onPress={() => onToggleCommentLike?.(reply.commentId)}
+                              style={styles.likeBtn}
+                              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                            >
+                              <Svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill={reply.isLiked ? '#EF4444' : 'none'}
+                              >
+                                <Path
+                                  d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"
+                                  stroke={reply.isLiked ? '#EF4444' : '#8E8E93'}
+                                  strokeWidth="1.8"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </Svg>
+                              {(reply.likesCount ?? 0) > 0 && (
+                                <Text
+                                  style={[
+                                    styles.likeCountText,
+                                    reply.isLiked && styles.likeCountTextActive,
+                                  ]}
+                                >
+                                  {reply.likesCount}
+                                </Text>
+                              )}
+                            </TouchableOpacity>
+                          </View>
+                        ))}
+                      </View>
+                    )}
                   </View>
 
                   {/* Like Button & Count */}
@@ -195,6 +340,33 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
               ))
             )}
           </ScrollView>
+
+          {/* Replying indicator bar */}
+          {replyingTo && (
+            <View style={styles.replyingBar}>
+              <Text style={styles.replyingText}>
+                {t('common.replyingTo') || 'Yanıtlanıyor:'}{' '}
+                <Text style={styles.replyingUsername}>@{replyingTo.username}</Text>
+              </Text>
+              <TouchableOpacity
+                onPress={() => {
+                  setReplyingTo(null);
+                  setCommentText('');
+                }}
+                style={styles.cancelReplyBtn}
+              >
+                <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <Path
+                    d="M18 6L6 18M6 6l12 12"
+                    stroke="#6B7280"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </Svg>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* Sticky Bottom Add Comment Input */}
           <View style={styles.inputBar}>
@@ -441,5 +613,71 @@ const styles = StyleSheet.create({
   },
   postBtnDisabled: {
     color: '#C4B5FD',
+  },
+  replyingBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F3F4F6',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+  },
+  replyingText: {
+    fontSize: 12,
+    color: '#6B7280',
+    fontWeight: '500',
+  },
+  replyingUsername: {
+    fontWeight: '700',
+    color: '#7E47EB',
+  },
+  cancelReplyBtn: {
+    padding: 4,
+  },
+  viewRepliesBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+    paddingVertical: 4,
+  },
+  viewRepliesLine: {
+    width: 24,
+    height: 1,
+    backgroundColor: '#D1D5DB',
+    marginRight: 8,
+  },
+  viewRepliesText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#6B7280',
+  },
+  repliesList: {
+    marginTop: 10,
+    paddingLeft: 12,
+    borderLeftWidth: 2,
+    borderLeftColor: '#F3F4F6',
+  },
+  replyRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 12,
+  },
+  replyAvatarWrapper: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    overflow: 'hidden',
+    backgroundColor: '#F3F4F6',
+  },
+  replyAvatarImage: {
+    width: '100%',
+    height: '100%',
+  },
+  replyContentCol: {
+    flex: 1,
+    marginLeft: 10,
+    marginRight: 6,
   },
 });

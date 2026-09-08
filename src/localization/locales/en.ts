@@ -33,6 +33,9 @@ export const en: TranslationSchema = {
     loginRequired: 'Login Required',
     commentsLoading: 'Loading comments...',
     justNow: 'just now',
+    replyingTo: 'Replying to:',
+    viewReplies: 'View replies',
+    hideReplies: 'Hide replies',
   },
   auth: {
     appTitle: 'Fotpu',

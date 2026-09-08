@@ -7,42 +7,132 @@ import {
   StyleSheet,
   StatusBar,
   RefreshControl,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useUserStore } from '@/store/userStore';
 import { useAuthStore } from '@/store/authStore';
 import { useTranslation } from '@/store/languageStore';
 import { FotpuImage } from '@/components/common/FotpuImage';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ProfileStackParamList } from '@/types/navigation';
+import { ProfileStackParamList, RootStackParamList } from '@/types/navigation';
+import { userService } from '@/services/api/userService';
+import { postService } from '@/services/api/postService';
+import { socialService } from '@/services/api/socialService';
+import { userProfileCache } from '@/services/cache/userProfileCache';
+import { UserProfileDto } from '@/types/user';
+import { ExtendedPostDto } from '@/services/mock/testData';
 import Svg, { Path } from 'react-native-svg';
 
 export const ProfileScreen: React.FC = () => {
-  const navigation = useNavigation<NativeStackNavigationProp<ProfileStackParamList>>();
+  const navigation = useNavigation<NativeStackNavigationProp<any>>();
+  const route = useRoute<RouteProp<RootStackParamList, 'UserProfile'>>();
   const currentUser = useAuthStore((state) => state.user);
   const { t } = useTranslation();
+
+  const targetUserId = route.params?.userId;
+  const isMe = !targetUserId || targetUserId === currentUser?.id;
+
   const {
-    profile,
-    userPosts,
+    profile: myProfile,
+    userPosts: myPosts,
     activeTab,
-    fetchProfile,
-    fetchUserPosts,
+    fetchProfile: fetchMyProfile,
+    fetchUserPosts: fetchMyPosts,
     setActiveTab,
   } = useUserStore();
 
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  // Other user state
+  const [otherProfile, setOtherProfile] = useState<UserProfileDto | null>(() => {
+    if (!targetUserId) return null;
+    const cached = userProfileCache.get(targetUserId);
+    if (cached) {
+      return {
+        id: targetUserId,
+        username: cached.username,
+        fullName: cached.fullName,
+        profilePictureUrl: cached.userAvatarUrl,
+        createdAt: '',
+        isActive: true,
+        followersCount: 0,
+        followingCount: 0,
+        userScore: 0,
+      };
+    }
+    return null;
+  });
+  const [otherPosts, setOtherPosts] = useState<ExtendedPostDto[]>([]);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [isFollowLoading, setIsFollowLoading] = useState(false);
+
   const loadData = async () => {
-    await Promise.allSettled([
-      fetchProfile(currentUser?.id),
-      fetchUserPosts(currentUser?.id),
-    ]);
+    if (isMe) {
+      await Promise.allSettled([
+        fetchMyProfile(currentUser?.id),
+        fetchMyPosts(currentUser?.id),
+      ]);
+    } else if (targetUserId) {
+      // Fetch target user profile
+      try {
+        const prof = await userService.getUserProfile(targetUserId);
+        if (prof) {
+          setOtherProfile(prof);
+          userProfileCache.set(targetUserId, {
+            id: prof.id || targetUserId,
+            username: prof.username || prof.fullName || '',
+            userAvatarUrl: prof.profilePictureUrl,
+          });
+        }
+      } catch {
+        // Silently ignore
+      }
+
+      // Fetch target user posts
+      try {
+        const response = await postService.getFeed(1, 50);
+        if (response.value?.items) {
+          const matching = response.value.items.filter((i) => i.userId === targetUserId);
+          const mapped: ExtendedPostDto[] = matching.map((item) => ({
+            ...item,
+            username: otherProfile?.username || item.username || 'FotpuStyle',
+            userAvatarUrl: otherProfile?.profilePictureUrl || item.userAvatarUrl,
+            averageRating: item.averageRating ?? 0,
+            totalVotes: item.totalVotes ?? 0,
+            comments: [],
+            commentsCount: 0,
+            topComments: [],
+            isSaved: false,
+            isLiked: false,
+          }));
+          setOtherPosts(mapped);
+        }
+      } catch {
+        // Silently ignore
+      }
+
+      // Check following status
+      if (currentUser?.id) {
+        try {
+          const followRes = await socialService.getFollowing(currentUser.id, 1, 100);
+          if (followRes.items) {
+            const f = followRes.items.some(
+              (u: any) => u.userId === targetUserId || u.id === targetUserId
+            );
+            setIsFollowing(f);
+          }
+        } catch {
+          // Silently ignore
+        }
+      }
+    }
   };
 
   useEffect(() => {
     loadData();
-  }, [currentUser?.id]);
+  }, [targetUserId, currentUser?.id]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -50,38 +140,124 @@ export const ProfileScreen: React.FC = () => {
     setIsRefreshing(false);
   };
 
-  const activeUser = profile || currentUser;
+  const handleToggleFollow = async () => {
+    if (!currentUser?.id || !targetUserId || isFollowLoading) return;
+    const nextState = !isFollowing;
+    setIsFollowing(nextState);
+    setIsFollowLoading(true);
+
+    setOtherProfile((prev) =>
+      prev
+        ? {
+            ...prev,
+            followersCount: Math.max(
+              0,
+              (prev.followersCount ?? 0) + (nextState ? 1 : -1)
+            ),
+          }
+        : prev
+    );
+
+    try {
+      if (nextState) {
+        await socialService.followUser({
+          followerId: currentUser.id,
+          followingId: targetUserId,
+        });
+      } else {
+        await socialService.unfollowUser({
+          followerId: currentUser.id,
+          followingId: targetUserId,
+        });
+      }
+    } catch {
+      // Revert on failure
+      setIsFollowing(!nextState);
+      setOtherProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              followersCount: Math.max(
+                0,
+                (prev.followersCount ?? 0) + (nextState ? -1 : 1)
+              ),
+            }
+          : prev
+      );
+    } finally {
+      setIsFollowLoading(false);
+    }
+  };
+
+  const activeUser = isMe ? (myProfile || currentUser) : (otherProfile || {
+    id: targetUserId || '',
+    username: route.params?.username || 'user',
+    fullName: null,
+    profilePictureUrl: null,
+    createdAt: '',
+    isActive: true,
+    followersCount: 0,
+    followingCount: 0,
+    userScore: 0,
+  });
+
+  const activePosts = isMe ? myPosts : otherPosts;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       {/* Top Header */}
       <View style={styles.header}>
-        <View style={styles.placeholderBox} />
-        <Text style={styles.headerTitle}>{t('profile.title')}</Text>
-        {/* Settings Button */}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => navigation.navigate('Settings')}
-          style={styles.settingsBtn}
-        >
-          <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <Path
-              d="M12 15a3 3 0 100-6 3 3 0 000 6z"
-              stroke="#333333"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <Path
-              d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"
-              stroke="#333333"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </Svg>
-        </TouchableOpacity>
+        {!isMe ? (
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => navigation.goBack()}
+            style={styles.backBtn}
+          >
+            <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <Path
+                d="M19 12H5M12 19l-7-7 7-7"
+                stroke="#181110"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </Svg>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.placeholderBox} />
+        )}
+
+        <Text style={styles.headerTitle}>
+          {isMe ? t('profile.title') : `@${activeUser?.username || 'Profil'}`}
+        </Text>
+
+        {isMe ? (
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => navigation.navigate('Settings')}
+            style={styles.settingsBtn}
+          >
+            <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <Path
+                d="M12 15a3 3 0 100-6 3 3 0 000 6z"
+                stroke="#333333"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <Path
+                d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"
+                stroke="#333333"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </Svg>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.placeholderBox} />
+        )}
       </View>
 
       <ScrollView
@@ -158,37 +334,66 @@ export const ProfileScreen: React.FC = () => {
             </Text>
           </View>
 
-          {/* Edit Profile / Settings Button */}
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => navigation.navigate('Settings')}
-            style={styles.editProfileBtn}
-          >
-            <Text style={styles.editProfileBtnText}>
-              {t('profile.editProfile')}
-            </Text>
-          </TouchableOpacity>
+          {/* Edit Profile / Follow Action Button */}
+          {isMe ? (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate('Settings')}
+              style={styles.editProfileBtn}
+            >
+              <Text style={styles.editProfileBtnText}>
+                {t('profile.editProfile')}
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={handleToggleFollow}
+              disabled={isFollowLoading}
+              style={[
+                styles.followActionBtn,
+                isFollowing ? styles.followingActionBtn : styles.followActiveActionBtn,
+              ]}
+            >
+              {isFollowLoading ? (
+                <ActivityIndicator size="small" color={isFollowing ? '#7E47EB' : '#FFFFFF'} />
+              ) : (
+                <Text
+                  style={[
+                    styles.followActionBtnText,
+                    isFollowing ? styles.followingActionBtnText : styles.followActiveActionBtnText,
+                  ]}
+                >
+                  {isFollowing ? 'Takip Ediliyor' : 'Takip Et'}
+                </Text>
+              )}
+            </TouchableOpacity>
+          )}
         </View>
 
-        {/* Section Header: My Outfits */}
+        {/* Section Header: Outfits */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>{t('profile.myOutfits')}</Text>
-          <Text style={styles.postCountBadge}>{userPosts.length} {t('profile.myOutfits')}</Text>
+          <Text style={styles.sectionTitle}>
+            {isMe ? t('profile.myOutfits') : 'Kombinler'}
+          </Text>
+          <Text style={styles.postCountBadge}>
+            {activePosts.length} {isMe ? t('profile.myOutfits') : 'Kombin'}
+          </Text>
         </View>
 
         {/* 2-Column Outfit Grid */}
         <View style={styles.gridContainer}>
-          {userPosts.length === 0 ? (
+          {activePosts.length === 0 ? (
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyIcon}>👗</Text>
               <Text style={styles.emptyText}>{t('profile.noOutfitsYet')}</Text>
             </View>
           ) : (
-            userPosts.map((item) => (
+            activePosts.map((item) => (
               <TouchableOpacity
                 key={item.id}
                 activeOpacity={0.85}
-                onPress={() => navigation.navigate('ProfileFeed', { initialPostId: item.id })}
+                onPress={() => navigation.navigate('OutfitDetail', { outfitId: item.id, initialOutfit: item })}
                 style={styles.gridItem}
               >
                 <View style={styles.gridImageWrapper}>
@@ -224,9 +429,43 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  followActionBtn: {
+    marginTop: 18,
+    paddingVertical: 10,
+    paddingHorizontal: 36,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  followActiveActionBtn: {
+    backgroundColor: '#7E47EB',
+  },
+  followingActionBtn: {
+    backgroundColor: '#F3F4F6',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  followActionBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  followActiveActionBtnText: {
+    color: '#FFFFFF',
+  },
+  followingActionBtnText: {
+    color: '#4B5563',
+  },
   header: {
     height: 56,
     flexDirection: 'row',
+
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,

@@ -6,6 +6,7 @@ export interface ExtendedCommentDto extends CommentDto {
   likesCount?: number;
   isLiked?: boolean;
   replyToUsername?: string;
+  replies?: ExtendedCommentDto[];
 }
 
 export interface ExtendedPostDto extends PostDto {

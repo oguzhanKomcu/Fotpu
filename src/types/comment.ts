@@ -6,10 +6,15 @@ export interface CommentDto {
   content?: string | null;
   createdAt: string;
   updatedAt?: string | null;
+  likeCount?: number;
+  replyCount?: number;
+  parentCommentId?: string | null;
 
   // UI helpers
   username?: string;
   userAvatarUrl?: string | null;
+  isLiked?: boolean;
+  replies?: CommentDto[];
 }
 
 export interface CommentDtoListResult {
@@ -23,6 +28,11 @@ export interface CommentDtoListResult {
 export interface CreateCommentRequest {
   userId: string;
   content?: string | null;
+  parentCommentId?: string | null;
+}
+
+export interface LikeCommentRequest {
+  userId: string;
 }
 
 export interface UpdateCommentRequest {

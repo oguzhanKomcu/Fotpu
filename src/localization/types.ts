@@ -40,6 +40,9 @@ export interface TranslationSchema {
     loginRequired: string;
     commentsLoading: string;
     justNow: string;
+    replyingTo: string;
+    viewReplies: string;
+    hideReplies: string;
   };
   auth: {
     appTitle: string;

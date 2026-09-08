@@ -35,6 +35,7 @@ export const HomeScreen: React.FC = () => {
     fetchComments,
     toggleCommentLike,
     isCommentsLoading,
+    fetchReplies,
   } = useOutfitStore();
 
   const [activeCommentsPostId, setActiveCommentsPostId] = useState<string | null>(null);
@@ -63,9 +64,15 @@ export const HomeScreen: React.FC = () => {
     setActiveRatingPost(null);
   };
 
-  const handleAddComment = (text: string) => {
+  const handleAddComment = (text: string, parentCommentId?: string | null) => {
     if (activeCommentsPostId) {
-      addComment(activeCommentsPostId, text);
+      addComment(activeCommentsPostId, text, parentCommentId);
+    }
+  };
+
+  const handleFetchReplies = (commentId: string) => {
+    if (activeCommentsPostId) {
+      fetchReplies(activeCommentsPostId, commentId);
     }
   };
 
@@ -81,7 +88,13 @@ export const HomeScreen: React.FC = () => {
     }
   };
 
+  const handleUserPress = (userId: string, username?: string) => {
+    if (!userId) return;
+    navigation.navigate('UserProfile', { userId, username });
+  };
+
   return (
+
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
@@ -157,6 +170,7 @@ export const HomeScreen: React.FC = () => {
               onSavePress={toggleSave}
               onRatePress={handleOpenRating}
               onCommentsPress={handleOpenComments}
+              onUserPress={handleUserPress}
             />
           ))}
         </View>
@@ -171,8 +185,11 @@ export const HomeScreen: React.FC = () => {
           onClose={handleCloseComments}
           onAddComment={handleAddComment}
           onToggleCommentLike={handleToggleCommentLike}
+          onUserPress={handleUserPress}
+          onFetchReplies={handleFetchReplies}
         />
       )}
+
 
       {/* Rating Modal */}
       {activeRatingPost && (

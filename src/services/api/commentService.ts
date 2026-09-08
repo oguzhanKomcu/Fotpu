@@ -42,4 +42,37 @@ export const commentService = {
       params: { userId },
     });
   },
+
+  likeComment: async (
+    postId: string,
+    commentId: string,
+    userId: string
+  ): Promise<void> => {
+    await apiClient.post(`/api/posts/${postId}/comments/${commentId}/likes`, {
+      userId,
+    });
+  },
+
+  unlikeComment: async (
+    postId: string,
+    commentId: string,
+    userId: string
+  ): Promise<void> => {
+    await apiClient.delete(`/api/posts/${postId}/comments/${commentId}/likes`, {
+      params: { userId },
+    });
+  },
+
+  getReplies: async (
+    postId: string,
+    commentId: string,
+    pageNumber = 1,
+    pageSize = 10
+  ): Promise<CommentDtoListResult> => {
+    const response = await apiClient.get<CommentDtoListResult>(
+      `/api/posts/${postId}/comments/${commentId}/replies`,
+      { params: { pageNumber, pageSize } }
+    );
+    return response.data;
+  },
 };

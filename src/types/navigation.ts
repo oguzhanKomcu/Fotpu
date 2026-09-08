@@ -9,7 +9,7 @@ export type AuthStackParamList = {
 };
 
 export type ProfileStackParamList = {
-  ProfileMain: { username?: string } | undefined;
+  ProfileMain: { username?: string; userId?: string } | undefined;
   ProfileFeed: { initialPostId?: string } | undefined;
   EditProfile: undefined;
   Settings: undefined;
@@ -38,4 +38,6 @@ export type RootStackParamList = {
   UploadOutfit: undefined;
   OutfitDetail: { outfitId: string; initialOutfit?: Outfit };
   CommentsModal: { outfitId: string };
+  UserProfile: { userId: string; username?: string };
 };
+

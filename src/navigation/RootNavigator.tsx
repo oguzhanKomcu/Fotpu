@@ -6,6 +6,7 @@ import { AuthNavigator } from './AuthNavigator';
 import { AppTabsNavigator } from './AppTabsNavigator';
 import { UploadOutfitScreen } from '@/screens/upload/UploadOutfitScreen';
 import { DiscoverScreen } from '@/screens/discover/DiscoverScreen';
+import { ProfileScreen } from '@/screens/profile/ProfileScreen';
 import { useAuthStore } from '@/store/authStore';
 import { linking } from './linking';
 
@@ -32,9 +33,15 @@ export const RootNavigator: React.FC = () => {
               component={UploadOutfitScreen}
               options={{ animation: 'slide_from_bottom', presentation: 'card' }}
             />
+            <Stack.Screen
+              name="UserProfile"
+              component={ProfileScreen}
+              options={{ animation: 'slide_from_right' }}
+            />
           </>
         )}
       </Stack.Navigator>
     </NavigationContainer>
   );
 };
+

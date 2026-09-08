@@ -15,6 +15,16 @@ export const MMKVKeys = {
   LANGUAGE_CODE: 'app_language_code',
 } as const;
 
+export const getUserSavedKey = (userId?: string | null) =>
+  userId ? `fotpu_saved_post_ids_${userId}` : 'fotpu_saved_post_ids_guest';
+
+export const getUserRatingsKey = (userId?: string | null) =>
+  userId ? `fotpu_user_ratings_${userId}` : 'fotpu_user_ratings_guest';
+
+export const getUserCommentLikesKey = (userId?: string | null) =>
+  userId ? `fotpu_comment_likes_${userId}` : 'fotpu_comment_likes_guest';
+
+
 export const mmkvStorage = {
   setItem: <T>(key: string, value: T): void => {
     try {
