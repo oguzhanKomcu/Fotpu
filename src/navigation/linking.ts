@@ -21,6 +21,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
         screens: {
           Home: 'home',
           Discover: 'discover',
+          Leaderboard: 'leaderboard',
           Upload: 'upload',
           Messages: 'messages',
           Profile: {

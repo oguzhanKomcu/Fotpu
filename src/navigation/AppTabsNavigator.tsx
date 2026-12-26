@@ -6,6 +6,7 @@ import { HomeScreen } from '@/screens/home/HomeScreen';
 import { DiscoverScreen } from '@/screens/discover/DiscoverScreen';
 import { useTranslation } from '@/store/languageStore';
 import { ProfileStackNavigator } from './ProfileStackNavigator';
+import { LeaderboardScreen } from '@/screens/leaderboard/LeaderboardScreen';
 import Svg, { Path, Circle } from 'react-native-svg';
 
 const Tab = createBottomTabNavigator<AppTabParamList>();
@@ -92,6 +93,27 @@ export const AppTabsNavigator: React.FC = () => {
                 <Path d="M12 5v14M5 12h14" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" />
               </Svg>
             </View>
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Leaderboard"
+        component={LeaderboardScreen}
+        options={{
+          tabBarLabel: t('common.tabRanking'),
+          tabBarIcon: ({ color, focused }) => (
+            <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <Path
+                d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4z"
+                stroke={color}
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill={focused ? color : 'none'}
+                fillOpacity={focused ? 0.18 : 0}
+              />
+              <Path d="M7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </Svg>
           ),
         }}
       />

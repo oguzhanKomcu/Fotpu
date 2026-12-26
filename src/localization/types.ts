@@ -12,6 +12,7 @@ export interface TranslationSchema {
     tabHome: string;
     tabDiscover: string;
     tabShare: string;
+    tabRanking: string;
     tabProfile: string;
     save: string;
     savedSuccess: string;
@@ -151,7 +152,32 @@ export interface TranslationSchema {
     postButton: string;
     shareMessage: string;
   };
+  leaderboard: {
+    title: string;
+    today: string;
+    week: string;
+    month: string;
+    resettingNow: string;
+    daysHours: string;
+    hoursMins: string;
+    mins: string;
+    youAreRank: string;
+    you: string;
+    votes: string;
+    loadError: string;
+    emptyTitle: string;
+    emptyHint: string;
+    shareCta: string;
+    howItWorks: string;
+  };
   upload: {
+    newPost: string;
+    next: string;
+    pickTitle: string;
+    pickSubtitle: string;
+    takePhoto: string;
+    recordVideo: string;
+    galleryHint: string;
     title: string;
     cancel: string;
     publish: string;

@@ -7,7 +7,7 @@ import {
   CreatePostResponse,
   UpdatePostRequest,
   FeedFilters,
-  HashtagDto,
+  HashtagDto, LeaderboardDto, LeaderboardPeriod,
   HashtagSort,
 } from '@/types/post';
 import { AUDIENCE, Audience } from '@/constants/rules';
@@ -48,6 +48,14 @@ export const postService = {
       },
     });
     return Array.isArray(response.data) ? response.data : [];
+  },
+
+  /** GET /api/Posts/leaderboard — günün / haftanın / ayın en iyileri (ağırlıklı ortalamaya göre). */
+  getLeaderboard: async (period: LeaderboardPeriod, audience?: Audience, limit = 30): Promise<LeaderboardDto> => {
+    const response = await apiClient.get<LeaderboardDto>('/api/Posts/leaderboard', {
+      params: { period, limit, ...(audience !== undefined ? { audience } : {}) },
+    });
+    return response.data;
   },
 
   getPost: async (postId: string): Promise<PostDto> => {

@@ -104,3 +104,22 @@ export type FeedQueryParams = {
   page?: number;
   pageSize?: number;
 };
+
+/** 0 = bugün, 1 = bu hafta, 2 = bu ay (Türkiye saatiyle takvim dönemi) */
+export type LeaderboardPeriod = 0 | 1 | 2;
+
+export interface LeaderboardEntryDto {
+  rank: number;
+  /** Sıralamada kullanılan ağırlıklı puan (ekranda gösterilmez; gösterilen ortalama post.averageRating). */
+  score: number;
+  post: PostDto;
+}
+
+export interface LeaderboardDto {
+  period: LeaderboardPeriod;
+  periodStart: string;
+  /** Sıralamanın sıfırlanacağı an (UTC) — geri sayım için */
+  resetsAt: string;
+  minVotes: number;
+  entries: LeaderboardEntryDto[];
+}
