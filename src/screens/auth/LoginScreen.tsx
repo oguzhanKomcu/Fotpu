@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   StatusBar,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
@@ -18,11 +19,12 @@ import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { getLocalizedAuthError } from '@/utils/authErrorHelper';
 import { FotpuLogo } from '@/components/common/FotpuLogo';
+import { signInWithGoogle } from '@/services/auth/googleSignIn';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 export const LoginScreen: React.FC<Props> = ({ navigation }) => {
-  const { login, isLoading } = useAuthStore();
+  const { login, loginWithGoogle, isLoading } = useAuthStore();
   const { t } = useTranslation();
   const { showError } = useAlertStore();
 
@@ -55,6 +57,28 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
     }
 
     return isValid;
+  };
+
+  const handleGoogleLogin = async () => {
+    setServerError('');
+    try {
+      const outcome = await signInWithGoogle();
+      if (outcome.kind === 'cancelled') return;
+      if (outcome.kind === 'notConfigured') {
+        showError(t('auth.googleNotConfigured'), t('common.error'));
+        return;
+      }
+      if (outcome.kind === 'playServicesMissing') {
+        showError(t('auth.googlePlayServicesMissing'), t('common.error'));
+        return;
+      }
+      await loginWithGoogle(outcome.idToken);
+    } catch (err: any) {
+      console.log('[Google Login Error]:', err?.code, err?.message, JSON.stringify(err?.response?.data));
+      const message = err?.response?.data?.message || getLocalizedAuthError(err);
+      setServerError(message);
+      showError(message, t('common.error'));
+    }
   };
 
   const handleEmailLogin = async () => {
@@ -102,15 +126,19 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
                 title={t('auth.continueWithGoogle')}
                 variant="secondary"
                 size="lg"
-                onPress={() => setShowEmailForm(true)}
+                onPress={handleGoogleLogin}
+                disabled={isLoading}
               />
 
-              <Button
-                title={t('auth.continueWithApple')}
-                variant="secondary"
-                size="lg"
-                onPress={() => setShowEmailForm(true)}
-              />
+              {/* Apple ile giriş henüz yok; Android'de zaten gösterilmez */}
+              {Platform.OS === 'ios' && (
+                <Button
+                  title={t('auth.continueWithApple')}
+                  variant="secondary"
+                  size="lg"
+                  onPress={() => setShowEmailForm(true)}
+                />
+              )}
             </View>
 
             {/* Divider */}

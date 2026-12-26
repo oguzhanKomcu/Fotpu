@@ -25,6 +25,12 @@ export const authService = {
     };
   },
 
+  /** Google Sign-In ID token'ı ile giriş; hesap yoksa backend oluşturur. */
+  googleLogin: async (idToken: string): Promise<LoginResponse> => {
+    const response = await apiClient.post<LoginResponse>('/api/users/google', { idToken });
+    return response.data;
+  },
+
   register: async (command: RegisterUserCommand): Promise<string> => {
     const response = await apiClient.post<any>('/api/users/register', command);
     const raw = response.data;

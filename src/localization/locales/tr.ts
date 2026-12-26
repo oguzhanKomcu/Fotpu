@@ -47,6 +47,8 @@ export const tr: TranslationSchema = {
     appTagline: 'Paylaş, puanla, keşfet',
     continueWithGoogle: 'Google ile Devam Et',
     continueWithApple: 'Apple ile Devam Et',
+    googleNotConfigured: 'Google ile giriş henüz ayarlanmadı. Şimdilik e-posta ile devam edebilirsin.',
+    googlePlayServicesMissing: 'Google ile giriş için bu cihazda Google Play Hizmetleri gerekli.',
     signInWithEmail: 'E-posta ile Giriş Yap',
     signUpWithEmail: 'E-posta ile Kayıt Ol',
     login: 'Giriş Yap',

@@ -54,6 +54,8 @@ export interface TranslationSchema {
     appTagline: string;
     continueWithGoogle: string;
     continueWithApple: string;
+    googleNotConfigured: string;
+    googlePlayServicesMissing: string;
     signInWithEmail: string;
     signUpWithEmail: string;
     login: string;

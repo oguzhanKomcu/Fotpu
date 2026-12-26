@@ -47,6 +47,8 @@ export const en: TranslationSchema = {
     appTagline: 'Share, rate, discover',
     continueWithGoogle: 'Continue with Google',
     continueWithApple: 'Continue with Apple',
+    googleNotConfigured: 'Google sign-in is not set up yet. You can continue with email for now.',
+    googlePlayServicesMissing: 'Google sign-in needs Google Play Services on this device.',
     signInWithEmail: 'Sign in with Email',
     signUpWithEmail: 'Sign up with Email',
     login: 'Log In',

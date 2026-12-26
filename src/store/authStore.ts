@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { UserProfileDto } from '@/types/user';
-import { LoginUserCommand, RegisterUserCommand } from '@/types/auth';
+import { LoginResponse, LoginUserCommand, RegisterUserCommand } from '@/types/auth';
+import { i18n } from '@/localization/i18n';
 import { authService } from '@/services/api/authService';
 import { userService } from '@/services/api/userService';
 import { secureStorage } from '@/services/storage/secureStorage';
@@ -18,11 +19,56 @@ interface AuthState {
   // Actions
   initializeAuth: () => Promise<void>;
   login: (command: LoginUserCommand) => Promise<void>;
+  loginWithGoogle: (idToken: string) => Promise<void>;
   register: (command: RegisterUserCommand) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (updatedUser: Partial<UserProfileDto>) => void;
   clearError: () => void;
 }
+
+/**
+ * Backend'in verdiği token'larla oturumu başlatır: token'ları saklar, profili çeker, önceki kullanıcının
+ * verisini temizler. E-posta ve Google girişi aynı yoldan geçer.
+ */
+const startSession = async (response: LoginResponse): Promise<UserProfileDto> => {
+  if (!response.accessToken) {
+    throw new Error(i18n.t('auth.errors.invalidCredentials'));
+  }
+
+  await secureStorage.saveTokens({
+    accessToken: response.accessToken,
+    refreshToken: response.refreshToken || '',
+    expiresIn: 3600,
+  });
+
+  // Purge legacy unscoped keys
+  mmkvStorage.removeItem('fotpu_saved_post_ids');
+  mmkvStorage.removeItem('fotpu_user_ratings');
+  mmkvStorage.removeItem('fotpu_comment_likes');
+
+  // Retrieve Current Profile
+  const currentUser = await userService.getCurrentUser();
+  mmkvStorage.setItem(MMKVKeys.USER_DATA, currentUser);
+
+  if (currentUser?.id) {
+    userProfileCache.set(currentUser.id, {
+      id: currentUser.id,
+      username: currentUser.username || currentUser.fullName || '',
+      userAvatarUrl: currentUser.profilePictureUrl,
+    });
+  }
+
+  // Reset stores to wipe previous user state and fresh load for this user
+  useOutfitStore.getState().reset();
+  useUserStore.getState().reset();
+
+  return currentUser;
+};
+
+const finishSignIn = (set: (state: Partial<AuthState>) => void, currentUser: UserProfileDto) => {
+  set({ user: currentUser, isAuthenticated: true, isLoading: false });
+  useOutfitStore.getState().fetchFeed(true);
+};
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: mmkvStorage.getItem<UserProfileDto>(MMKVKeys.USER_DATA),
@@ -82,41 +128,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ isLoading: true, error: null });
       const response = await authService.login(command);
 
-      if (!response.accessToken) {
-        throw new Error('Geçersiz kullanıcı adı veya şifre.');
-      }
-
-      await secureStorage.saveTokens({
-        accessToken: response.accessToken,
-        refreshToken: response.refreshToken || '',
-        expiresIn: 3600,
-      });
-
-      // Purge legacy unscoped keys
-      mmkvStorage.removeItem('fotpu_saved_post_ids');
-      mmkvStorage.removeItem('fotpu_user_ratings');
-      mmkvStorage.removeItem('fotpu_comment_likes');
-
-      // Retrieve Current Profile
-      const currentUser = await userService.getCurrentUser();
-      mmkvStorage.setItem(MMKVKeys.USER_DATA, currentUser);
-
-      if (currentUser?.id) {
-        userProfileCache.set(currentUser.id, {
-          id: currentUser.id,
-          username: currentUser.username || currentUser.fullName || '',
-          userAvatarUrl: currentUser.profilePictureUrl,
-        });
-      }
-
-      // Reset stores to wipe previous user state and fresh load for this user
-      useOutfitStore.getState().reset();
-      useUserStore.getState().reset();
-
-      set({ user: currentUser, isAuthenticated: true, isLoading: false });
-
-      // Fresh load feed for this new user
-      useOutfitStore.getState().fetchFeed(true);
+      finishSignIn(set, await startSession(response));
     } catch (error: any) {
       const message =
         error.response?.data?.detail ||
@@ -124,6 +136,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         error.message ||
         'Giriş yapılamadı';
       set({ error: message, isLoading: false });
+      throw error;
+    }
+  },
+
+  loginWithGoogle: async (idToken: string) => {
+    try {
+      set({ isLoading: true, error: null });
+      const response = await authService.googleLogin(idToken);
+      finishSignIn(set, await startSession(response));
+    } catch (error: any) {
+      set({ error: error.response?.data?.message || error.message || 'Google ile giriş yapılamadı', isLoading: false });
       throw error;
     }
   },
