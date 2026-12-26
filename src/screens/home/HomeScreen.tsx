@@ -18,6 +18,7 @@ import { RatingSheet } from '@/components/rating/RatingSheet';
 import { ExtendedPostDto } from '@/services/mock/testData';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { FotpuLogo } from '@/components/common/FotpuLogo';
 import { RootStackParamList } from '@/types/navigation';
 
 export const HomeScreen: React.FC = () => {
@@ -120,7 +121,7 @@ export const HomeScreen: React.FC = () => {
 
       {/* Top Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Fotpu</Text>
+        <FotpuLogo size={26} />
       </View>
 
       <FlashList
@@ -201,12 +202,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 20,
     backgroundColor: '#FFFFFF',
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#111827',
-    letterSpacing: -0.3,
   },
   scrollContainer: {
     flex: 1,
