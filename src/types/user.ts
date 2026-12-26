@@ -12,9 +12,10 @@ export interface UserProfileDto {
   userScore: number;
 }
 
+/** PUT /api/users/profile — gönderilmeyen (undefined) alanlar değişmez, boş metin alanı temizler. */
 export interface UpdateProfileCommand {
   fullName?: string | null;
   bio?: string | null;
+  username?: string | null;
   profilePictureUrl?: string | null;
-  userId?: string;
 }

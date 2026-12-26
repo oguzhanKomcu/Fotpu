@@ -292,6 +292,26 @@ export interface TranslationSchema {
     shareProfile: string;
     firstPostCta: string;
   };
+  editProfile: {
+    title: string;
+    save: string;
+    changePhoto: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    usernameLabel: string;
+    usernameHint: string;
+    usernameTooShort: string;
+    usernameTaken: string;
+    bioLabel: string;
+    bioPlaceholder: string;
+    saved: string;
+    saveError: string;
+    photoError: string;
+    discardTitle: string;
+    discardMessage: string;
+    discardConfirm: string;
+    keepEditing: string;
+  };
   settings: {
     title: string;
     preferences: string;

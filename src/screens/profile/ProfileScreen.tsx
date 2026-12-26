@@ -324,7 +324,7 @@ export const ProfileScreen: React.FC = () => {
           {/* Eylemler */}
           <View style={styles.actionsRow}>
             {isMe ? (
-              <TouchableOpacity activeOpacity={0.75} onPress={() => navigation.navigate('Settings')} style={[styles.actionBtn, styles.actionBtnMuted]}>
+              <TouchableOpacity activeOpacity={0.75} onPress={() => navigation.navigate('EditProfile')} style={[styles.actionBtn, styles.actionBtnMuted]}>
                 <Text style={styles.actionBtnMutedText}>{t('profile.editProfile')}</Text>
               </TouchableOpacity>
             ) : (
@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
     padding: 3,
     backgroundColor: '#FFFFFF',
   },
-  avatarImage: { width: '100%', height: '100%', borderRadius: 40 },
+  avatarImage: { width: 80, height: 80, borderRadius: 40 },
   statsRow: { flex: 1, flexDirection: 'row', justifyContent: 'space-around', marginLeft: 12 },
   statBox: { alignItems: 'center', minWidth: 64, paddingVertical: 4 },
   statNumber: { fontSize: 18, fontWeight: '800', color: '#14161A', fontVariant: ['tabular-nums'] },
