@@ -181,6 +181,7 @@ export const en: TranslationSchema = {
     badgeWinner: '#{{tag}} winner',
     open: 'See theme',
     allEntries: 'All entries',
+    seeEntries: 'See entries',
     allEntriesEmpty: 'No entries this week yet. Be the first!',
     items: {
       window: { title: 'Out the window', desc: 'What do you see from your window? Share that view.' },

@@ -181,6 +181,7 @@ export const tr: TranslationSchema = {
     badgeWinner: '#{{tag}} birincisi',
     open: 'Temayı gör',
     allEntries: 'Tüm katılımlar',
+    seeEntries: 'Katılımları gör',
     allEntriesEmpty: 'Bu hafta henüz katılım yok. İlk sen paylaş!',
     items: {
       window: { title: 'Pencereden', desc: 'Pencerenden ne görünüyor? Manzara, sokak, yağmur… o kareyi paylaş.' },

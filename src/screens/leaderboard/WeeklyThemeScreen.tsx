@@ -146,9 +146,19 @@ export const WeeklyThemeScreen: React.FC = () => {
                 <Text style={styles.joinedText}>{t('themes.joined', { count: theme.myEntryCount })}</Text>
               </View>
             ) : null}
-            <TouchableOpacity activeOpacity={0.9} onPress={join} style={styles.joinBtn}>
-              <Text style={styles.joinBtnText}>{t('themes.join')}</Text>
-            </TouchableOpacity>
+            <View style={styles.heroActions}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => navigation.navigate('ThemeFeed', { tag: theme.tag, since: theme.weekStart })}
+                disabled={entries.length === 0}
+                style={[styles.entriesBtn, entries.length === 0 && styles.entriesBtnDisabled]}
+              >
+                <Text style={styles.entriesBtnText}>{t('themes.seeEntries')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity activeOpacity={0.9} onPress={join} style={[styles.joinBtn, styles.heroActionBtn]}>
+                <Text style={styles.joinBtnText}>{t('themes.join')}</Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           {/* Geçen haftanın kazananı */}
@@ -282,6 +292,19 @@ const styles = StyleSheet.create({
   metaText: { color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: '600' },
   joined: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
   joinedText: { color: '#7BE0C3', fontSize: 13, fontWeight: '700' },
+  heroActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  heroActionBtn: { flex: 1, marginTop: 0 },
+  entriesBtn: {
+    flex: 1,
+    borderRadius: 14,
+    paddingVertical: 13,
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
+  },
+  entriesBtnDisabled: { opacity: 0.45 },
+  entriesBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
   joinBtn: { marginTop: 14, backgroundColor: '#FFFFFF', borderRadius: 14, paddingVertical: 13, alignItems: 'center' },
   joinBtnText: { color: '#15181D', fontSize: 15, fontWeight: '800' },
 
