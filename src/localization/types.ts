@@ -109,8 +109,6 @@ export interface TranslationSchema {
     summer: string;
     autumn: string;
     winter: string;
-    aiGeneratedLooks: string;
-    trendyStyle: string;
   };
   discover: {
     tagsTitle: string;
@@ -283,13 +281,16 @@ export interface TranslationSchema {
     savedPrivateHint: string;
     noSavedYet: string;
     title: string;
-    totalStyleScore: string;
     editProfile: string;
-    aiCombos: string;
     myOutfits: string;
     noOutfitsYet: string;
     followers: string;
     following: string;
+    postsStat: string;
+    pointsLabel: string;
+    badgesLabel: string;
+    shareProfile: string;
+    firstPostCta: string;
   };
   settings: {
     title: string;
