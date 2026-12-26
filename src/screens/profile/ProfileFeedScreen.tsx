@@ -13,7 +13,7 @@ import { useOutfitStore } from '@/store/outfitStore';
 import { useTranslation } from '@/store/languageStore';
 import { OutfitCard } from '@/components/outfit/OutfitCard';
 import { CommentsBottomSheet } from '@/components/outfit/CommentsBottomSheet';
-import { RatingModal } from '@/components/rating/RatingModal';
+import { RatingSheet } from '@/components/rating/RatingSheet';
 import { ExtendedPostDto } from '@/services/mock/testData';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { ProfileStackParamList } from '@/types/navigation';
@@ -29,6 +29,7 @@ export const ProfileFeedScreen: React.FC = () => {
     toggleLike,
     toggleSave,
     submitRating,
+    removeRating,
     addComment,
     fetchComments,
     toggleCommentLike,
@@ -102,9 +103,9 @@ export const ProfileFeedScreen: React.FC = () => {
     }
   };
 
-  const handleRateSubmit = (rating: number) => {
+  const handleRateSubmit = async (rating: number) => {
     if (activeRatingPost) {
-      submitRating(activeRatingPost.id, rating);
+      await submitRating(activeRatingPost.id, rating);
     }
   };
 
@@ -194,11 +195,11 @@ export const ProfileFeedScreen: React.FC = () => {
 
       {/* Rating Modal */}
       {activeRatingPost && (
-        <RatingModal
+        <RatingSheet
           visible={!!activeRatingPost}
-          initialRating={activeRatingPost.userRating || 0}
-          currentAverage={activeRatingPost.averageRating}
-          onRateSubmit={handleRateSubmit}
+          post={activeRatingPost}
+          onSubmit={handleRateSubmit}
+          onRemove={() => removeRating(activeRatingPost.id)}
           onClose={handleCloseRating}
         />
       )}
@@ -239,6 +240,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 40,
-    backgroundColor: '#FAF9F8',
+    backgroundColor: '#F7F6F3',
   },
 });

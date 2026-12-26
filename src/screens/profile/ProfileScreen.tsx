@@ -24,6 +24,9 @@ import { userProfileCache } from '@/services/cache/userProfileCache';
 import { UserProfileDto } from '@/types/user';
 import { ExtendedPostDto } from '@/services/mock/testData';
 import Svg, { Path } from 'react-native-svg';
+import { StarIcon, LockIcon, BookmarkIcon, CameraIcon, MedalIcon } from '@/components/common/Icons';
+import { ThemeResultDto } from '@/types/post';
+import { useOutfitStore } from '@/store/outfitStore';
 
 export const ProfileScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
@@ -201,7 +204,28 @@ export const ProfileScreen: React.FC = () => {
     userScore: 0,
   });
 
-  const activePosts = isMe ? myPosts : otherPosts;
+  // Haftalık tema rozetleri (kazanılan haftalar); herkes görebilir
+  const [badges, setBadges] = useState<ThemeResultDto[]>([]);
+  const badgeUserId = activeUser?.id;
+  useEffect(() => {
+    if (!badgeUserId) return;
+    let alive = true;
+    postService.getThemeBadges(badgeUserId).then((b) => alive && setBadges(b)).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [badgeUserId]);
+
+  // Kaydedilenler sekmesi sadece kendi profilinde var; liste sunucuda kullanıcıya özel, başkası göremez.
+  const [gridTab, setGridTab] = useState<'posts' | 'saved'>('posts');
+  const savedItems = useOutfitStore((st) => st.savedItems);
+  const isSavedLoading = useOutfitStore((st) => st.isSavedLoading);
+  const fetchSaved = useOutfitStore((st) => st.fetchSaved);
+  useEffect(() => {
+    if (isMe && gridTab === 'saved') fetchSaved();
+  }, [isMe, gridTab, fetchSaved]);
+  const showSaved = isMe && gridTab === 'saved';
+  const activePosts = showSaved ? savedItems : isMe ? myPosts : otherPosts;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -217,7 +241,7 @@ export const ProfileScreen: React.FC = () => {
             <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
               <Path
                 d="M19 12H5M12 19l-7-7 7-7"
-                stroke="#181110"
+                stroke="#14161A"
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -267,8 +291,8 @@ export const ProfileScreen: React.FC = () => {
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={handleRefresh}
-            colors={['#7E47EB']}
-            tintColor="#7E47EB"
+            colors={['#0F8B7E']}
+            tintColor="#0F8B7E"
           />
         }
       >
@@ -328,11 +352,33 @@ export const ProfileScreen: React.FC = () => {
 
           {/* Style Score Badge */}
           <View style={styles.scoreBadge}>
-            <Text style={styles.scoreStar}>⭐</Text>
+            <View style={styles.scoreStar}>
+              <StarIcon size={14} color="#D99A06" />
+            </View>
             <Text style={styles.scoreText}>
               {t('profile.totalStyleScore')}: {(activeUser?.userScore ?? 0).toLocaleString()}
             </Text>
           </View>
+
+          {badges.length > 0 ? (
+            <View style={styles.badgesBox}>
+              <Text style={styles.badgesTitle}>{t('themes.badgesTitle')} · {badges.length}</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.badgesRow}>
+                {badges.map((b) => (
+                  <TouchableOpacity
+                    key={b.weekStart}
+                    activeOpacity={0.85}
+                    disabled={!b.winnerPostId}
+                    onPress={() => b.winnerPostId && navigation.navigate('OutfitDetail', { outfitId: b.winnerPostId })}
+                    style={styles.badgeChip}
+                  >
+                    <MedalIcon size={18} />
+                    <Text style={styles.badgeChipText}>{t('themes.badgeWinner', { tag: b.tag })}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
 
           {/* Edit Profile / Follow Action Button */}
           {isMe ? (
@@ -356,7 +402,7 @@ export const ProfileScreen: React.FC = () => {
               ]}
             >
               {isFollowLoading ? (
-                <ActivityIndicator size="small" color={isFollowing ? '#7E47EB' : '#FFFFFF'} />
+                <ActivityIndicator size="small" color={isFollowing ? '#0F8B7E' : '#FFFFFF'} />
               ) : (
                 <Text
                   style={[
@@ -372,21 +418,58 @@ export const ProfileScreen: React.FC = () => {
         </View>
 
         {/* Section Header: Outfits */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>
-            {isMe ? t('profile.myOutfits') : 'Kombinler'}
-          </Text>
-          <Text style={styles.postCountBadge}>
-            {activePosts.length} {isMe ? t('profile.myOutfits') : 'Kombin'}
-          </Text>
-        </View>
+        {isMe ? (
+          <View>
+            <View style={styles.gridTabs}>
+              {(['posts', 'saved'] as const).map((key) => {
+                const active = gridTab === key;
+                return (
+                  <TouchableOpacity
+                    key={key}
+                    activeOpacity={0.8}
+                    onPress={() => setGridTab(key)}
+                    style={[styles.gridTabBtn, active && styles.gridTabBtnActive]}
+                  >
+                    <Svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                      {key === 'posts' ? (
+                        <Path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" stroke={active ? '#0F8B7E' : '#9CA3AF'} strokeWidth="2" strokeLinejoin="round" />
+                      ) : (
+                        <Path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" stroke={active ? '#0F8B7E' : '#9CA3AF'} strokeWidth="2" strokeLinejoin="round" />
+                      )}
+                    </Svg>
+                    <Text style={[styles.gridTabText, active && styles.gridTabTextActive]}>
+                      {key === 'posts' ? `${t('profile.postsTab')} · ${myPosts.length}` : t('profile.savedTab')}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            {showSaved ? (
+              <View style={styles.savedHintRow}>
+                <LockIcon size={12} color="#6B7280" />
+                <Text style={styles.savedHint}>{t('profile.savedPrivateHint')}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : (
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>{t('profile.postsTab')}</Text>
+            <Text style={styles.postCountBadge}>{activePosts.length}</Text>
+          </View>
+        )}
 
         {/* 2-Column Outfit Grid */}
         <View style={styles.gridContainer}>
           {activePosts.length === 0 ? (
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyIcon}>👗</Text>
-              <Text style={styles.emptyText}>{t('profile.noOutfitsYet')}</Text>
+              <View style={styles.emptyIcon}>
+                {showSaved ? <BookmarkIcon size={40} color="#B8BCC4" strokeWidth={1.6} /> : <CameraIcon size={40} color="#B8BCC4" strokeWidth={1.6} />}
+              </View>
+              <Text style={styles.emptyText}>
+                {showSaved
+                  ? (isSavedLoading ? t('common.loading') : t('profile.noSavedYet'))
+                  : t('profile.noOutfitsYet')}
+              </Text>
             </View>
           ) : (
             activePosts.map((item) => (
@@ -404,13 +487,15 @@ export const ProfileScreen: React.FC = () => {
                 </View>
                 <View style={styles.gridMeta}>
                   <Text numberOfLines={1} style={styles.gridItemTitle}>
-                    {item.description || 'Kombin'}
+                    {item.description || 'Gönderi'}
                   </Text>
                   <View style={styles.gridRatingRow}>
-                    <Text style={styles.gridRatingStar}>⭐</Text>
+                    <View style={styles.gridRatingStar}>
+                      <StarIcon size={11} color="#E8A33D" />
+                    </View>
                     <Text style={styles.gridRatingText}>
                       {item.totalVotes && item.totalVotes > 0
-                        ? `${(item.averageRating || 0).toFixed(1)} / 5 (${item.totalVotes})`
+                        ? `${(item.averageRating || 0).toFixed(1)} / 10 (${item.totalVotes})`
                         : t('discover.firstToRate')}
                     </Text>
                   </View>
@@ -445,7 +530,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   followActiveActionBtn: {
-    backgroundColor: '#7E47EB',
+    backgroundColor: '#0F8B7E',
   },
   followingActionBtn: {
     backgroundColor: '#F3F4F6',
@@ -479,19 +564,19 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#181110',
+    color: '#14161A',
   },
   settingsBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#F5F3FF',
+    backgroundColor: '#E3F2EF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   scrollContainer: {
     flex: 1,
-    backgroundColor: '#FAF9F8',
+    backgroundColor: '#F7F6F3',
   },
   profileHeader: {
     alignItems: 'center',
@@ -509,7 +594,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: '#F0F0F0',
     borderWidth: 3,
-    borderColor: '#7e47eb',
+    borderColor: '#0F8B7E',
   },
   avatarImage: {
     width: '100%',
@@ -518,7 +603,7 @@ const styles = StyleSheet.create({
   usernameText: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#181110',
+    color: '#14161A',
     marginTop: 10,
   },
   fullNameText: {
@@ -538,7 +623,7 @@ const styles = StyleSheet.create({
   statNumber: {
     fontSize: 18,
     fontWeight: '900',
-    color: '#181110',
+    color: '#14161A',
   },
   statLabel: {
     fontSize: 12,
@@ -560,13 +645,45 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   scoreStar: {
-    fontSize: 14,
-    marginRight: 4,
+    marginRight: 5,
   },
   scoreText: {
     fontSize: 13,
     fontWeight: '800',
     color: '#92400E',
+  },
+  badgesBox: {
+    alignSelf: 'stretch',
+    marginTop: 14,
+  },
+  badgesTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#6B7280',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  badgesRow: {
+    gap: 8,
+    paddingHorizontal: 16,
+    flexGrow: 1,
+    justifyContent: 'center',
+  },
+  badgeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FBF4E0',
+    borderWidth: 1,
+    borderColor: '#F0DFAE',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  badgeChipText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#7A5200',
   },
   editProfileBtn: {
     width: '100%',
@@ -583,6 +700,48 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#333333',
   },
+  gridTabs: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#F0F0F0',
+    marginTop: 12,
+  },
+  gridTabBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  gridTabBtnActive: {
+    borderBottomColor: '#0F8B7E',
+  },
+  gridTabText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#9CA3AF',
+  },
+  gridTabTextActive: {
+    color: '#0F8B7E',
+  },
+  savedHint: {
+    fontSize: 12,
+    color: '#6B7280',
+    textAlign: 'center',
+  },
+  savedHintRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingTop: 10,
+    backgroundColor: '#F7F6F3',
+  },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -590,18 +749,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 18,
     paddingBottom: 6,
-    backgroundColor: '#FAF9F8',
+    backgroundColor: '#F7F6F3',
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#181110',
+    color: '#14161A',
   },
   postCountBadge: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#7E47EB',
-    backgroundColor: '#ECEAFE',
+    color: '#0F8B7E',
+    backgroundColor: '#E3F2EF',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -619,7 +778,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emptyIcon: {
-    fontSize: 40,
     marginBottom: 8,
   },
   emptyText: {
@@ -651,7 +809,7 @@ const styles = StyleSheet.create({
   gridItemTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#181110',
+    color: '#14161A',
   },
   gridRatingRow: {
     flexDirection: 'row',
@@ -659,8 +817,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   gridRatingStar: {
-    fontSize: 11,
-    marginRight: 2,
+    marginRight: 3,
   },
   gridRatingText: {
     fontSize: 11,

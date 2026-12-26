@@ -1,20 +1,24 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { AppTabParamList } from '@/types/navigation';
 import { HomeScreen } from '@/screens/home/HomeScreen';
 import { DiscoverScreen } from '@/screens/discover/DiscoverScreen';
-import { WardrobeScreen } from '@/screens/wardrobe/WardrobeScreen';
-import { SavedScreen } from '@/screens/saved/SavedScreen';
+import { useTranslation } from '@/store/languageStore';
 import { ProfileStackNavigator } from './ProfileStackNavigator';
+import { LeaderboardScreen } from '@/screens/leaderboard/LeaderboardScreen';
 import Svg, { Path, Circle } from 'react-native-svg';
 
 const Tab = createBottomTabNavigator<AppTabParamList>();
 
-const ACTIVE_COLOR = '#8B7EF8';
+const ACTIVE_COLOR = '#0F8B7E';
 const INACTIVE_COLOR = '#8E8E93';
 
+/** Ortadaki Paylaş sekmesinin kendi ekranı yok: basınca yükleme ekranı modal olarak açılır. */
+const EmptyScreen: React.FC = () => null;
+
 export const AppTabsNavigator: React.FC = () => {
+  const { t } = useTranslation();
   return (
     <Tab.Navigator
       initialRouteName="Home"
@@ -31,7 +35,7 @@ export const AppTabsNavigator: React.FC = () => {
         name="Home"
         component={HomeScreen}
         options={{
-          tabBarLabel: 'Home',
+          tabBarLabel: t('common.tabHome'),
           tabBarIcon: ({ color, focused }) => (
             <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
               <Path
@@ -58,7 +62,7 @@ export const AppTabsNavigator: React.FC = () => {
         name="Discover"
         component={DiscoverScreen}
         options={{
-          tabBarLabel: 'Discover',
+          tabBarLabel: t('common.tabDiscover'),
           tabBarIcon: ({ color }) => (
             <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
               <Path
@@ -73,44 +77,42 @@ export const AppTabsNavigator: React.FC = () => {
         }}
       />
       <Tab.Screen
-        name="Wardrobe"
-        component={WardrobeScreen}
+        name="Upload"
+        component={EmptyScreen}
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            e.preventDefault();
+            navigation.navigate('UploadOutfit');
+          },
+        })}
         options={{
-          tabBarLabel: 'Wardrobe',
-          tabBarIcon: ({ color }) => (
-            <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-              <Path
-                d="M12 4.5a2 2 0 012 2c0 1.1-.9 2-2 2.5V11"
-                stroke={color}
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-              <Path
-                d="M12 11L3.2 15.6a1.5 1.5 0 00.7 2.8h16.2a1.5 1.5 0 00.7-2.8L12 11z"
-                stroke={color}
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </Svg>
+          tabBarLabel: t('common.tabShare'),
+          tabBarIcon: () => (
+            <View style={styles.shareIconBg}>
+              <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <Path d="M12 5v14M5 12h14" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" />
+              </Svg>
+            </View>
           ),
         }}
       />
       <Tab.Screen
-        name="Saved"
-        component={SavedScreen}
+        name="Leaderboard"
+        component={LeaderboardScreen}
         options={{
-          tabBarLabel: 'Saved',
+          tabBarLabel: t('common.tabRanking'),
           tabBarIcon: ({ color, focused }) => (
             <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
               <Path
-                d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"
+                d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4z"
                 stroke={color}
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 fill={focused ? color : 'none'}
+                fillOpacity={focused ? 0.18 : 0}
               />
+              <Path d="M7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </Svg>
           ),
         }}
@@ -119,7 +121,7 @@ export const AppTabsNavigator: React.FC = () => {
         name="Profile"
         component={ProfileStackNavigator}
         options={{
-          tabBarLabel: 'Profile',
+          tabBarLabel: t('common.tabProfile'),
           tabBarIcon: ({ color }) => (
             <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
               <Path
@@ -159,6 +161,14 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,
+  },
+  shareIconBg: {
+    width: 40,
+    height: 28,
+    borderRadius: 10,
+    backgroundColor: ACTIVE_COLOR,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tabBarItem: {
     paddingVertical: 2,

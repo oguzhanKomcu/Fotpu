@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { FlashList, ViewToken } from '@shopify/flash-list';
 import {
   View,
   Text,
-  ScrollView,
+  ActivityIndicator,
   TouchableOpacity,
   RefreshControl,
   StyleSheet,
@@ -13,12 +14,11 @@ import { useOutfitStore } from '@/store/outfitStore';
 import { useTranslation } from '@/store/languageStore';
 import { OutfitCard } from '@/components/outfit/OutfitCard';
 import { CommentsBottomSheet } from '@/components/outfit/CommentsBottomSheet';
-import { RatingModal } from '@/components/rating/RatingModal';
+import { RatingSheet } from '@/components/rating/RatingSheet';
 import { ExtendedPostDto } from '@/services/mock/testData';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '@/types/navigation';
-import Svg, { Path } from 'react-native-svg';
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -26,11 +26,14 @@ export const HomeScreen: React.FC = () => {
   const {
     feedItems,
     fetchFeed,
+    isLoading,
+    hasNextPage,
     isRefreshing,
     refreshFeed,
     toggleLike,
     toggleSave,
     submitRating,
+    removeRating,
     addComment,
     fetchComments,
     toggleCommentLike,
@@ -44,6 +47,18 @@ export const HomeScreen: React.FC = () => {
   useEffect(() => {
     fetchFeed(true);
   }, []);
+
+  // Ekranda en çok görünen kart: videosu otomatik oynar, diğerleri durur
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 60, minimumViewTime: 120 }).current;
+  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    const first = viewableItems.find((v) => v.isViewable);
+    setActiveId(first ? (first.item as ExtendedPostDto).id : null);
+  }).current;
+
+  const handleEndReached = useCallback(() => {
+    if (!isLoading && hasNextPage) fetchFeed(false);
+  }, [isLoading, hasNextPage, fetchFeed]);
 
   const activePost = feedItems.find((p) => p.id === activeCommentsPostId);
 
@@ -82,9 +97,9 @@ export const HomeScreen: React.FC = () => {
     }
   };
 
-  const handleRateSubmit = (rating: number) => {
+  const handleRateSubmit = async (rating: number) => {
     if (activeRatingPost) {
-      submitRating(activeRatingPost.id, rating);
+      await submitRating(activeRatingPost.id, rating);
     }
   };
 
@@ -93,88 +108,54 @@ export const HomeScreen: React.FC = () => {
     navigation.navigate('UserProfile', { userId, username });
   };
 
-  return (
+  const renderHeader = () => (
+    <View>
+      <Text style={[styles.feedSectionTitle, styles.feedSectionPad]}>{t('home.followingFeed')}</Text>
+    </View>
+  );
 
+  return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
       {/* Top Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => {}}
-          style={styles.menuBtn}
-        >
-          <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <Path
-              d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
-              stroke="#111827"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </Svg>
-        </TouchableOpacity>
-
         <Text style={styles.headerTitle}>Fotpu</Text>
-
-        {/* Dummy placeholder for perfect center alignment */}
-        <View style={styles.headerPlaceholder} />
       </View>
 
-      <ScrollView
+      <FlashList
+        data={feedItems}
+        keyExtractor={(item) => item.id}
+        estimatedItemSize={640}
         showsVerticalScrollIndicator={false}
-        style={styles.scrollContainer}
         contentContainerStyle={styles.scrollContent}
+        ListHeaderComponent={renderHeader}
+        extraData={activeId}
+        onViewableItemsChanged={onViewableItemsChanged}
+        viewabilityConfig={viewabilityConfig}
+        onEndReached={handleEndReached}
+        onEndReachedThreshold={0.6}
+        drawDistance={1200}
         refreshControl={
-          <RefreshControl
-            refreshing={isRefreshing}
-            onRefresh={refreshFeed}
-            colors={['#8B7EF8']}
-          />
+          <RefreshControl refreshing={isRefreshing} onRefresh={refreshFeed} colors={['#0F8B7E']} />
         }
-      >
-        {/* Upload an item CTA button */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => navigation.navigate('UploadOutfit')}
-          style={styles.uploadCtaBox}
-        >
-          <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <Path
-              d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
-              stroke="#111827"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <Path
-              d="M12 9v6M9 12h6"
-              stroke="#111827"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </Svg>
-          <Text style={styles.uploadCtaText}>{t('home.uploadItemCta')}</Text>
-        </TouchableOpacity>
-
-        {/* Following / Feed Posts */}
-        <View style={styles.feedSection}>
-          <Text style={styles.feedSectionTitle}>{t('home.followingFeed')}</Text>
-          {feedItems.map((item) => (
+        renderItem={({ item }) => (
+          <View style={styles.feedSection}>
             <OutfitCard
-              key={item.id}
               outfit={item}
+              isActive={item.id === activeId}
               onLikePress={toggleLike}
               onSavePress={toggleSave}
               onRatePress={handleOpenRating}
               onCommentsPress={handleOpenComments}
               onUserPress={handleUserPress}
             />
-          ))}
-        </View>
-      </ScrollView>
+          </View>
+        )}
+        ListFooterComponent={
+          isLoading && feedItems.length > 0 ? <ActivityIndicator style={{ marginVertical: 24 }} color="#0F8B7E" /> : null
+        }
+      />
 
       {/* Comments Bottom Sheet */}
       {activePost && (
@@ -193,11 +174,11 @@ export const HomeScreen: React.FC = () => {
 
       {/* Rating Modal */}
       {activeRatingPost && (
-        <RatingModal
+        <RatingSheet
           visible={!!activeRatingPost}
-          initialRating={activeRatingPost.userRating || 8.0}
-          currentAverage={activeRatingPost.averageRating}
-          onRateSubmit={handleRateSubmit}
+          post={activeRatingPost}
+          onSubmit={handleRateSubmit}
+          onRemove={() => removeRating(activeRatingPost.id)}
           onClose={handleCloseRating}
         />
       )}
@@ -206,6 +187,9 @@ export const HomeScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  feedSectionPad: {
+    marginTop: 8,
+  },
   safeArea: {
     flex: 1,
     backgroundColor: '#FFFFFF',
@@ -214,15 +198,9 @@ const styles = StyleSheet.create({
     height: 56,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     paddingHorizontal: 20,
     backgroundColor: '#FFFFFF',
-  },
-  menuBtn: {
-    width: 40,
-    height: 40,
-    alignItems: 'flex-start',
-    justifyContent: 'center',
   },
   headerTitle: {
     fontSize: 22,
@@ -230,32 +208,14 @@ const styles = StyleSheet.create({
     color: '#111827',
     letterSpacing: -0.3,
   },
-  headerPlaceholder: {
-    width: 40,
-  },
   scrollContainer: {
     flex: 1,
-    backgroundColor: '#FAF9F8',
+    backgroundColor: '#F7F6F3',
   },
   scrollContent: {
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 30,
-  },
-  uploadCtaBox: {
-    height: 56,
-    backgroundColor: '#ECEAFE',
-    borderRadius: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    marginBottom: 16,
-  },
-  uploadCtaText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#111827',
   },
   pillsRow: {
     flexDirection: 'row',
@@ -276,7 +236,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   filterPillActive: {
-    backgroundColor: '#ECEAFE',
+    backgroundColor: '#E3F2EF',
   },
   filterPillInactive: {
     backgroundColor: '#ECEEF2',

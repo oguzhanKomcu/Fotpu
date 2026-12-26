@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E9D5FF',
+    borderColor: '#CFE7E2',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.2,
@@ -120,11 +120,11 @@ const styles = StyleSheet.create({
   titleText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#7e47eb',
+    color: '#0F8B7E',
     textTransform: 'uppercase',
   },
   scoreBadge: {
-    backgroundColor: '#F5F3FF',
+    backgroundColor: '#E3F2EF',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 12,
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   scoreText: {
     fontSize: 13,
     fontWeight: '900',
-    color: '#7e47eb',
+    color: '#0F8B7E',
   },
   sliderBox: {
     paddingVertical: 8,
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   },
   trackFill: {
     height: '100%',
-    backgroundColor: '#7e47eb',
+    backgroundColor: '#0F8B7E',
     borderRadius: 4,
   },
   rangeLabelsRow: {
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: '#7e47eb',
+    backgroundColor: '#0F8B7E',
     alignItems: 'center',
     justifyContent: 'center',
   },

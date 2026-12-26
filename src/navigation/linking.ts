@@ -20,9 +20,8 @@ export const linking: LinkingOptions<RootStackParamList> = {
       App: {
         screens: {
           Home: 'home',
-          Wardrobe: 'wardrobe',
-          Saved: 'saved',
           Discover: 'discover',
+          Leaderboard: 'leaderboard',
           Upload: 'upload',
           Messages: 'messages',
           Profile: {
@@ -35,6 +34,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
         },
       },
       UploadOutfit: 'upload-outfit',
+      WeeklyTheme: 'theme',
       OutfitDetail: 'outfit/:outfitId',
       CommentsModal: 'outfit/:outfitId/comments',
     },

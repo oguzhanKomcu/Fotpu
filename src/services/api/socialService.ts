@@ -3,12 +3,14 @@ import { FollowUserCommand, UnfollowUserCommand } from '@/types/social';
 import { PostDto } from '@/types/post';
 
 export const socialService = {
+  /** Takip eden kişi her zaman JWT'deki kullanıcıdır; sadece takip edilecek kişi gönderilir. */
   followUser: async (command: FollowUserCommand): Promise<void> => {
-    await apiClient.post('/api/social/follows', command);
+    await apiClient.post('/api/social/follows', { followingId: command.followingId });
   },
 
+  /** Gövdeli DELETE bazı Android sürümlerinde düşürüldüğü için id adreste gönderilir. */
   unfollowUser: async (command: UnfollowUserCommand): Promise<void> => {
-    await apiClient.delete('/api/social/follows', { data: command });
+    await apiClient.delete(`/api/social/follows/${command.followingId}`);
   },
 
   getFollowers: async (

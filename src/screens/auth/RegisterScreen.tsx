@@ -112,7 +112,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <LinearGradient
-      colors={['#FFDAB9', '#E6E6FA']}
+      colors={['#F1E4D3', '#E3F2EF']}
       start={{ x: 0.5, y: 0 }}
       end={{ x: 0.5, y: 1 }}
       style={styles.gradientContainer}
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   loginLink: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#ff6e61',
+    color: '#E8A33D',
     textDecorationLine: 'underline',
   },
 });

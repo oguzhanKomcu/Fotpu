@@ -51,34 +51,9 @@ export const useUserStore = create<UserState>((set) => ({
         }
       }
 
-      // Fetch fresh followers & following counts from DB
-      const targetId = profile?.id || currentUser?.id;
-      if (targetId) {
-        try {
-          const [followersRes, followingRes] = await Promise.allSettled([
-            socialService.getFollowers(targetId, 1, 1),
-            socialService.getFollowing(targetId, 1, 1),
-          ]);
-
-          let fCount = profile?.followersCount;
-          let fingCount = profile?.followingCount;
-
-          if (followersRes.status === 'fulfilled') {
-            fCount = followersRes.value.totalCount;
-          }
-          if (followingRes.status === 'fulfilled') {
-            fingCount = followingRes.value.totalCount;
-          }
-
-          profile = {
-            ...profile,
-            followersCount: fCount ?? profile?.followersCount ?? 0,
-            followingCount: fingCount ?? profile?.followingCount ?? 0,
-          };
-        } catch {
-          // ignore count error
-        }
-      }
+      // Takipçi/takip sayıları profil yanıtında hazır gelir (backend'de takip olaylarıyla güncellenen sayaç).
+      // Eskiden takipçi listesi pageSize=1 ile çekilip sayısı alınıyordu; liste toplam sayı döndürmediği
+      // için her zaman en fazla 1 görünüyordu.
 
       set({ profile, isLoading: false });
     } catch (error: any) {

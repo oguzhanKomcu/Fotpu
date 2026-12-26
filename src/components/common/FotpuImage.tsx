@@ -1,12 +1,24 @@
-import React, { useState, useEffect } from 'react';
-import { StyleSheet, View, Image, ImageProps, Platform } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { LayoutChangeEvent } from 'react-native';
+import { StyleSheet, View, Platform, StyleProp, ViewStyle, ImageStyle } from 'react-native';
+import FastImage, { Priority, ResizeMode } from 'react-native-fast-image';
+import { AppColors } from '@/theme/colors';
 
-interface FotpuImageProps extends Omit<ImageProps, 'source'> {
+interface FotpuImageProps {
   uri?: string | null;
+  style?: StyleProp<ViewStyle | ImageStyle>;
+  /** Görsel inene kadar gösterilecek renk (sunucunun hesapladığı baskın renk) */
+  placeholderColor?: string | null;
+  priority?: 'low' | 'normal' | 'high';
+  resizeMode?: 'cover' | 'contain' | 'center' | 'stretch';
+  /** Eski API uyumluluğu */
   containerClassName?: string;
+  onLoad?: () => void;
+  onError?: () => void;
 }
 
-const normalizeImageUri = (uri?: string | null): string | undefined => {
+/** Emülatörde localhost adresleri Android için 10.0.2.2'ye çevrilir. */
+export const normalizeImageUri = (uri?: string | null): string | undefined => {
   if (!uri) return undefined;
   if (Platform.OS === 'android') {
     return uri
@@ -17,47 +29,87 @@ const normalizeImageUri = (uri?: string | null): string | undefined => {
   return uri;
 };
 
+const PRIORITY: Record<string, Priority> = {
+  low: FastImage.priority.low,
+  normal: FastImage.priority.normal,
+  high: FastImage.priority.high,
+};
+
+const RESIZE: Record<string, ResizeMode> = {
+  cover: FastImage.resizeMode.cover,
+  contain: FastImage.resizeMode.contain,
+  center: FastImage.resizeMode.center,
+  stretch: FastImage.resizeMode.stretch,
+};
+
+/**
+ * Hızlı görsel bileşeni:
+ * - FastImage (Android: Glide, iOS: SDWebImage) ile disk + bellek önbelleği. Aynı görsel ikinci kez ağdan inmez.
+ * - Sunucu dosyaları 1 yıl "immutable" önbellek başlığıyla verir, FastImage bunu kullanır.
+ * - İnene kadar baskın renk gösterilir (beyaz/gri boşluk yerine).
+ */
 export const FotpuImage: React.FC<FotpuImageProps> = ({
   uri,
   style,
-  containerClassName = '',
-  ...rest
+  placeholderColor,
+  priority = 'normal',
+  resizeMode = 'cover',
+  onLoad,
+  onError,
 }) => {
   const [hasError, setHasError] = useState(false);
+  // Görsel, kutunun gerçek boyutu bilinene kadar istenmez. Glide isteği başlattığı andaki boyuta göre kırpar;
+  // ilk ölçümden önce başlarsa resim önce yanlış (yakın) kırpılmış görünür, ölçüm gelince uzaklaşır.
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const handleLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (width <= 0 || height <= 0) return;
+    const w = Math.round(width);
+    const h = Math.round(height);
+    setSize((prev) => (prev && prev.width === w && prev.height === h ? prev : { width: w, height: h }));
+  };
   const normalizedUri = normalizeImageUri(uri);
 
   useEffect(() => {
     setHasError(false);
   }, [uri]);
 
+  const bg = { backgroundColor: placeholderColor || AppColors.surfaceMuted };
+
   if (!normalizedUri || hasError) {
-    return (
-      <View
-        style={[styles.placeholder, style]}
-      />
-    );
+    return <View style={[styles.container, bg, style as StyleProp<ViewStyle>]} />;
   }
 
   return (
-    <View style={[styles.container, style]}>
-      <Image
-        style={StyleSheet.absoluteFill}
-        source={{ uri: normalizedUri }}
-        onError={() => setHasError(true)}
-        resizeMode="cover"
-        {...rest}
+    <View style={[styles.container, bg, style as StyleProp<ViewStyle>]} onLayout={handleLayout}>
+      {size ? (
+      <FastImage
+        key={`${size.width}x${size.height}`}
+        style={{ position: 'absolute', top: 0, left: 0, width: size.width, height: size.height }}
+        source={{ uri: normalizedUri, priority: PRIORITY[priority], cache: FastImage.cacheControl.immutable }}
+        resizeMode={RESIZE[resizeMode]}
+        onLoad={onLoad}
+        onError={() => {
+          setHasError(true);
+          onError?.();
+        }}
       />
+      ) : null}
     </View>
   );
+};
+
+/** Sonraki sayfanın küçük resimlerini önceden indirir (kullanıcı kaydırdığında anında görünür). */
+export const prefetchImages = (uris: Array<string | null | undefined>) => {
+  const sources = uris
+    .map((u) => normalizeImageUri(u))
+    .filter((u): u is string => !!u)
+    .map((u) => ({ uri: u, priority: FastImage.priority.low }));
+  if (sources.length > 0) FastImage.preload(sources);
 };
 
 const styles = StyleSheet.create({
   container: {
     overflow: 'hidden',
-    backgroundColor: '#F3F4F6',
-  },
-  placeholder: {
-    overflow: 'hidden',
-    backgroundColor: '#E5E7EB',
   },
 });

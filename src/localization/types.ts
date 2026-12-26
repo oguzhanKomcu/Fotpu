@@ -9,6 +9,11 @@ export interface LanguageInfo {
 
 export interface TranslationSchema {
   common: {
+    tabHome: string;
+    tabDiscover: string;
+    tabShare: string;
+    tabRanking: string;
+    tabProfile: string;
     save: string;
     savedSuccess: string;
     unsavedSuccess: string;
@@ -104,6 +109,21 @@ export interface TranslationSchema {
     trendyStyle: string;
   };
   discover: {
+    tagsTitle: string;
+    trending: string;
+    popular: string;
+    allPosts: string;
+    postsCount: string;
+    todayCount: string;
+    showAllTags: string;
+    showLessTags: string;
+    showFor: string;
+    everyone: string;
+    women: string;
+    men: string;
+    loadMore: string;
+    noTags: string;
+    audienceHint: string;
     title: string;
     searchPlaceholder: string;
     noResults: string;
@@ -112,6 +132,11 @@ export interface TranslationSchema {
     rateLook: string;
     rateOutfitTitle: string;
     rateButtonText: string;
+    yourRatingShort: string;
+    peopleRated: string;
+    youAndOthersRated: string;
+    onlyYouRated: string;
+    noRatingsYet: string;
     ratedButtonText: string;
     yourRating: string;
     likesCount: string;
@@ -127,7 +152,49 @@ export interface TranslationSchema {
     postButton: string;
     shareMessage: string;
   };
+  leaderboard: {
+    title: string;
+    today: string;
+    week: string;
+    month: string;
+    resettingNow: string;
+    daysHours: string;
+    hoursMins: string;
+    mins: string;
+    youAreRank: string;
+    you: string;
+    votes: string;
+    loadError: string;
+    emptyTitle: string;
+    emptyHint: string;
+    shareCta: string;
+    howItWorks: string;
+  };
+  themes: {
+    badge: string;
+    join: string;
+    joined: string;
+    entries: string;
+    endsIn: string;
+    rankingTitle: string;
+    lastWinner: string;
+    noWinner: string;
+    noEntries: string;
+    howItWorks: string;
+    loadError: string;
+    badgesTitle: string;
+    badgeWinner: string;
+    open: string;
+    items: Record<string, { title: string; desc: string }>;
+  };
   upload: {
+    newPost: string;
+    next: string;
+    pickTitle: string;
+    pickSubtitle: string;
+    takePhoto: string;
+    recordVideo: string;
+    galleryHint: string;
     title: string;
     cancel: string;
     publish: string;
@@ -150,8 +217,67 @@ export interface TranslationSchema {
     permissionNeeded: string;
     cameraPermissionDesc: string;
     galleryPermissionDesc: string;
+    audience: string;
+    quickTags: string;
+    audienceWomen: string;
+    audienceMen: string;
+    audienceUnisex: string;
+    preparing: string;
+    uploading: string;
+    processing: string;
+    retry: string;
+    cancelUpload: string;
+    videoReady: string;
+    changeMedia: string;
+    mediaHint: string;
+    descriptionCounter: string;
+    tooManyTags: string;
+    descriptionTooLong: string;
+    errors: {
+      unsupportedType: string;
+      imageTooLarge: string;
+      videoTooLarge: string;
+      videoTooLong: string;
+      videoTooShort: string;
+      imageTooSmall: string;
+      aspectRatio: string;
+      network: string;
+    };
+  };
+  rating: {
+    title: string;
+    subtitle: string;
+    submit: string;
+    update: string;
+    remove: string;
+    close: string;
+    yourScore: string;
+    community: string;
+    votes: string;
+    revealHint: string;
+    noVotesYet: string;
+    ownPost: string;
+    invalidScore: string;
+    tiers: {
+      miss: string;
+      meh: string;
+      good: string;
+      great: string;
+      iconic: string;
+    };
+    saved: string;
+    removed: string;
+  };
+  comments: {
+    empty: string;
+    tooLong: string;
+    edited: string;
   };
   profile: {
+    postsTab: string;
+    savedTab: string;
+    savedPrivateHint: string;
+    noSavedYet: string;
     title: string;
     totalStyleScore: string;
     editProfile: string;

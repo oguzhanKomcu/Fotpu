@@ -10,7 +10,10 @@ import { userProfileCache } from '@/services/cache/userProfileCache';
 import { useAuthStore } from './authStore';
 import { useUserStore } from './userStore';
 import { alertService } from './alertStore';
-import { normalizeRating } from '@/utils/rating';
+import { normalizeRating, isValidScore, optimisticAverage } from '@/utils/rating';
+import { RULES, Audience } from '@/constants/rules';
+import { prefetchImages } from '@/components/common/FotpuImage';
+import { PreparedMedia } from '@/services/media/mediaPreparer';
 import { i18n } from '@/localization/i18n';
 
 interface OutfitState {
@@ -24,6 +27,23 @@ interface OutfitState {
   error: string | null;
   isCommentsLoading: boolean;
 
+  // Keşfet: gönderilerin kendisi feedItems'ta tutulur (beğeni/puan/kaydet her yerde aynı anda güncellensin),
+  // Keşfet sadece sırayı (id listesi) ve kendi filtresini tutar. Ana sayfanın filtresinden bağımsızdır.
+  discoverIds: string[];
+  discoverTag: string | null;
+  discoverAudience: Audience | undefined;
+  discoverPage: number;
+  discoverHasNext: boolean;
+  discoverTotal: number;
+  isDiscoverLoading: boolean;
+  fetchDiscover: (reset?: boolean) => Promise<void>;
+
+  // Kaydedilenler: sadece sahibinin görebildiği liste (sunucu token'daki kullanıcıya göre döner).
+  savedItems: ExtendedPostDto[];
+  isSavedLoading: boolean;
+  fetchSaved: () => Promise<void>;
+  setDiscoverFilter: (f: { tag?: string | null; audience?: Audience | undefined | null }) => void;
+
   // Actions
   fetchFeed: (reset?: boolean) => Promise<void>;
   refreshFeed: () => Promise<void>;
@@ -36,16 +56,64 @@ interface OutfitState {
   fetchComments: (postId: string) => Promise<void>;
   fetchReplies: (postId: string, commentId: string) => Promise<void>;
   toggleCommentLike: (postId: string, commentId: string) => Promise<void>;
-  createOutfitPost: (post: {
-    title?: string;
-    description: string;
-    fileUri: string;
-    category?: string;
-    season?: string;
-    tags?: string[];
-  }) => Promise<void>;
+  /** Hazırlanmış (sıkıştırılmış) medyayı yükler. onProgress: 0–1 */
+  createOutfitPost: (
+    post: {
+      title?: string;
+      description: string;
+      media: PreparedMedia;
+      audience?: Audience;
+      season?: string;
+      tags?: string[];
+    },
+    onProgress?: (fraction: number) => void,
+    signal?: AbortSignal
+  ) => Promise<void>;
+  removeRating: (postId: string) => Promise<void>;
   reset: () => void;
 }
+
+
+const AUDIENCE_TO_CATEGORY: Record<number, string> = { 0: 'unisex', 1: 'female', 2: 'male' };
+const CATEGORY_TO_AUDIENCE: Record<string, Audience | undefined> = { female: 1, male: 2, unisex: 0, all: undefined };
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Sunucu PostDto'larını ekran modeline çevirir; daha önce yüklenmiş yorum/önbellek bilgisini korur. */
+const mapFeedItems = (items: any[], current: ExtendedPostDto[]): ExtendedPostDto[] => {
+  const existingMap = new Map(current.map((i) => [i.id, i]));
+  return items.map((item) => {
+    const existing = existingMap.get(item.id);
+    return {
+      ...item,
+      username: item.username || existing?.username,
+      userAvatarUrl: item.userAvatarUrl ?? existing?.userAvatarUrl ?? null,
+      averageRating: item.averageRating ?? 0,
+      totalVotes: item.totalVotes ?? 0,
+      isSaved: Boolean(item.isSaved),
+      userRating: item.myRating ?? undefined,
+      category: item.audience !== undefined ? AUDIENCE_TO_CATEGORY[item.audience] : existing?.category,
+      commentsCount: item.commentsCount ?? existing?.commentsCount ?? 0,
+      comments: existing?.comments || [],
+      topComments: existing?.topComments || [],
+    };
+  });
+};
+
+/** Tek bir sunucu PostDto'sunu ekran modeline çevirir (detay ekranı gibi listede olmayan gönderiler için). */
+export const mapPostDto = (dto: any, existing?: ExtendedPostDto): ExtendedPostDto => mapFeedItems([dto], existing ? [existing] : [])[0];
+
+/** Postu tüm listelerde (feed + profil) aynı anda günceller. */
+const patchPostEverywhere = (
+  set: (partial: Partial<OutfitState> | ((s: OutfitState) => Partial<OutfitState>)) => void,
+  postId: string,
+  patch: (p: ExtendedPostDto) => ExtendedPostDto
+) => {
+  set((state) => ({ feedItems: state.feedItems.map((p) => (p.id === postId ? patch(p) : p)) }));
+  const userPosts = useUserStore.getState().userPosts;
+  if (userPosts?.some((p) => p.id === postId)) {
+    useUserStore.setState({ userPosts: userPosts.map((p) => (p.id === postId ? patch(p as ExtendedPostDto) : p)) });
+  }
+};
 
 export const useOutfitStore = create<OutfitState>((set, get) => ({
   feedItems: MOCK_POSTS,
@@ -58,140 +126,126 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
   selectedSeason: 'all',
   error: null,
 
+  discoverIds: [],
+  discoverTag: null,
+  discoverAudience: undefined,
+  discoverPage: 1,
+  discoverHasNext: true,
+  discoverTotal: 0,
+  isDiscoverLoading: false,
+
+  savedItems: [],
+  isSavedLoading: false,
+
+  fetchSaved: async () => {
+    if (get().isSavedLoading) return;
+    set({ isSavedLoading: true });
+    try {
+      const rows = await socialService.getSavedPosts(1, 50);
+      const ids: string[] = rows.map((r: any) => r.postId).filter((id: any) => typeof id === 'string');
+      // Sunucu sadece id döner; gönderileri paralel çekip kayıt sırasını (en yeni kayıt önce) koruyoruz.
+      const known = new Map([...get().feedItems, ...get().savedItems].map((i) => [i.id, i]));
+      const results = await Promise.allSettled(ids.map((id) => postService.getPost(id)));
+      const posts = results
+        .map((r) => (r.status === 'fulfilled' ? r.value : null))
+        .filter((x): x is any => !!x && (x as any).isActive !== false);
+      const mapped = mapFeedItems(posts, Array.from(known.values())).map((x) => ({ ...x, isSaved: true }));
+      prefetchImages(mapped.map((m) => m.thumbnailUrl || m.mediaUrl));
+      set({ savedItems: mapped });
+    } catch (e: any) {
+      console.log('[OutfitStore] fetchSaved error:', e?.message);
+    } finally {
+      set({ isSavedLoading: false });
+    }
+  },
+
+  fetchDiscover: async (reset = false) => {
+    const { discoverPage, discoverHasNext, isDiscoverLoading, discoverTag, discoverAudience } = get();
+    if (isDiscoverLoading || (!discoverHasNext && !reset)) return;
+    const page = reset ? 1 : discoverPage;
+    const requestKey = `${discoverTag}|${discoverAudience}`;
+    set({ isDiscoverLoading: true });
+    try {
+      const response = await postService.getFeed(page, 20, {
+        tag: discoverTag ?? undefined,
+        audience: discoverAudience,
+      });
+      // Bu arada filtre değiştiyse eski cevabı at (yarış: hızlı etiket değiştirme)
+      if (`${get().discoverTag}|${get().discoverAudience}` !== requestKey) return;
+      const paged = response.value;
+      const fresh = mapFeedItems(paged?.items ?? [], get().feedItems);
+      prefetchImages(fresh.map((p) => p.thumbnailUrl || p.mediaUrl));
+      set((state) => {
+        const freshIds = new Set(fresh.map((p) => p.id));
+        const freshById = new Map(fresh.map((p) => [p.id, p]));
+        const feedItems = [
+          ...state.feedItems.map((p) => freshById.get(p.id) ?? p),
+          ...fresh.filter((p) => !state.feedItems.some((e) => e.id === p.id)),
+        ];
+        const ids = fresh.map((p) => p.id);
+        return {
+          feedItems,
+          discoverIds: reset ? ids : [...state.discoverIds.filter((id) => !freshIds.has(id)), ...ids],
+          discoverPage: (paged?.page ?? page) + 1,
+          discoverHasNext: Boolean(paged?.hasNextPage),
+          discoverTotal: paged?.totalCount ?? ids.length,
+        };
+      });
+    } catch (error: any) {
+      console.log('[OutfitStore] Keşfet yüklenemedi:', error?.message);
+    } finally {
+      set({ isDiscoverLoading: false });
+    }
+  },
+
+  setDiscoverFilter: (f) => {
+    const next = {
+      discoverTag: f.tag === undefined ? get().discoverTag : f.tag,
+      discoverAudience: f.audience === undefined ? get().discoverAudience : f.audience ?? undefined,
+    };
+    if (next.discoverTag === get().discoverTag && next.discoverAudience === get().discoverAudience) return;
+    set({ ...next, discoverIds: [], discoverPage: 1, discoverHasNext: true, discoverTotal: 0, isDiscoverLoading: false });
+    get().fetchDiscover(true);
+  },
+
   fetchFeed: async (reset = false) => {
-    const { currentPage, hasNextPage, isLoading, feedItems } = get();
+    const { currentPage, hasNextPage, isLoading, feedItems, selectedCategory } = get();
     if (isLoading || (!hasNextPage && !reset)) return;
 
     const pageToFetch = reset ? 1 : currentPage;
     set({ isLoading: true, error: null });
 
     try {
-      const response = await postService.getFeed(pageToFetch, 10);
-      const pagedData = response.value;
-
-      if (pagedData?.items && pagedData.items.length > 0) {
-        const currentUser = useAuthStore.getState().user;
-        const existingMap = new Map(feedItems.map((i) => [i.id, i]));
-        const savedKey = getUserSavedKey(currentUser?.id);
-        const ratingsKey = getUserRatingsKey(currentUser?.id);
-
-        const savedIdsFromStorage = new Set(
-          mmkvStorage.getItem<string[]>(savedKey) || []
-        );
-        const userRatingsFromStorage =
-          mmkvStorage.getItem<Record<string, number>>(ratingsKey) || {};
-
-        const mappedBackendItems = pagedData.items.map((item) => {
-          const existing = existingMap.get(item.id);
-          const isCurrentUser = currentUser && item.userId === currentUser.id;
-          const isSaved = Boolean(savedIdsFromStorage.has(item.id));
-          const userRating = existing?.userRating ?? userRatingsFromStorage[item.id] ?? undefined;
-          const cachedAuthor = userProfileCache.get(item.userId);
-
-          const username = isCurrentUser
-            ? (currentUser.username || currentUser.fullName || 'Benim Profilim')
-            : (cachedAuthor?.username || item.username || (item.userId?.startsWith('5f6de6') ? 'oguzhan57' : (item.userId ? `user_${item.userId.substring(0, 6)}` : 'FotpuStyle')));
-
-          const userAvatarUrl = isCurrentUser
-            ? (currentUser.profilePictureUrl || (currentUser as any).avatarUrl)
-            : (cachedAuthor?.userAvatarUrl || item.userAvatarUrl || null);
-
-          return {
-            ...item,
-            username,
-            userAvatarUrl,
-            averageRating: item.averageRating ?? 0,
-            totalVotes: item.totalVotes ?? 0,
-            isSaved,
-            userRating,
-            comments: existing?.comments || [],
-            commentsCount: existing?.comments?.length ?? existing?.commentsCount ?? 0,
-            topComments: existing?.topComments || [],
-          };
-        });
-
-        const newItems = reset ? mappedBackendItems : [...feedItems, ...mappedBackendItems];
-
-        set({
-          feedItems: newItems as ExtendedPostDto[],
-          currentPage: pagedData.page + 1,
-          hasNextPage: pagedData.hasNextPage,
-          isLoading: false,
-        });
-
-        // Pre-fetch saved posts from backend to mark isSaved accurately for this user
-        if (currentUser?.id) {
-          socialService
-            .getSavedPosts(1, 100)
-            .then((savedPosts) => {
-              const fetchedIds = Array.isArray(savedPosts)
-                ? savedPosts
-                    .map((p: any) =>
-                      typeof p === 'string' ? p : (p.postId || p.id || p.post?.id)
-                    )
-                    .filter(Boolean)
-                : [];
-
-              const currentSet = new Set(fetchedIds);
-              mmkvStorage.setItem(savedKey, Array.from(currentSet));
-
-              const currentItems = get().feedItems;
-              const itemsWithSaved = currentItems.map((item) => ({
-                ...item,
-                isSaved: currentSet.has(item.id),
-              }));
-              set({ feedItems: itemsWithSaved });
-            })
-            .catch(() => {
-              // Silently ignore
-            });
-        }
-
-        // Fetch missing author profiles in background so real usernames display
-        const missingUserIds = pagedData.items
-          .map((i) => i.userId)
-          .filter((uid) => uid && uid !== currentUser?.id && !userProfileCache.has(uid));
-
-        if (missingUserIds.length > 0) {
-          userProfileCache.fetchBatch(missingUserIds).then((profilesMap) => {
-            set((state) => ({
-              feedItems: state.feedItems.map((post) => {
-                const prof = profilesMap.get(post.userId);
-                if (prof && prof.username) {
-                  return {
-                    ...post,
-                    username: prof.username,
-                    userAvatarUrl: prof.userAvatarUrl || post.userAvatarUrl,
-                  };
-                }
-                return post;
-              }),
-            }));
-          });
-        }
-
-        // Automatically fetch comments in background so comment count and snippets show on cards
-        mappedBackendItems.forEach((post) => {
-          if (
-            post.id &&
-            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-              post.id
-            )
-          ) {
-            get().fetchComments(post.id);
-          }
-        });
-      } else {
-        set({ feedItems: MOCK_POSTS, isLoading: false, hasNextPage: false });
-      }
-    } catch (error: any) {
-      console.log('[OutfitStore] Using rich mock test posts');
-      const userCreatedPosts = feedItems.filter((item) => item.id.startsWith('user_post_'));
-      set({
-        feedItems: userCreatedPosts.length > 0 ? [...userCreatedPosts, ...MOCK_POSTS] : MOCK_POSTS,
-        isLoading: false,
-        hasNextPage: false,
+      // Tek istek: sunucu yazar, yorum sayısı, benim puanım ve kaydettim mi bilgisini birlikte döner.
+      // (Eskiden her post için ayrı yorum + profil + kayıt istekleri atılıyordu: 10 post = 20+ istek.)
+      const response = await postService.getFeed(pageToFetch, 10, {
+        audience: CATEGORY_TO_AUDIENCE[selectedCategory],
       });
+      const pagedData = response.value;
+      const mapped = mapFeedItems(pagedData?.items ?? [], feedItems);
+
+      // Kullanıcı kaydırmadan önce sonraki kartların küçük resimlerini indir
+      prefetchImages(mapped.map((p) => p.thumbnailUrl || p.mediaUrl));
+
+      if (mapped.length === 0 && pageToFetch === 1 && __DEV__ && !pagedData) {
+        set({ feedItems: MOCK_POSTS, isLoading: false, hasNextPage: false });
+        return;
+      }
+
+      set({
+        feedItems: reset ? mapped : [...feedItems.filter((p) => !mapped.some((m) => m.id === p.id)), ...mapped],
+        currentPage: (pagedData?.page ?? pageToFetch) + 1,
+        hasNextPage: Boolean(pagedData?.hasNextPage),
+        isLoading: false,
+      });
+    } catch (error: any) {
+      console.log('[OutfitStore] Feed yüklenemedi:', error?.message);
+      if (__DEV__ && feedItems.length === 0) {
+        // Sadece geliştirmede: backend kapalıyken arayüz boş kalmasın
+        set({ feedItems: MOCK_POSTS, isLoading: false, hasNextPage: false });
+      } else {
+        set({ isLoading: false, error: error?.message || 'feed_error' });
+      }
     }
   },
 
@@ -202,7 +256,9 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
   },
 
   setCategoryFilter: (category: string) => {
-    set({ selectedCategory: category });
+    if (get().selectedCategory === category) return;
+    set({ selectedCategory: category, hasNextPage: true, currentPage: 1 });
+    get().fetchFeed(true);
   },
 
   setSeasonFilter: (season: string) => {
@@ -242,7 +298,13 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
       return;
     }
 
-    const target = feedItems.find((i) => i.id === postId);
+    const target = feedItems.find((i) => i.id === postId) ?? get().savedItems.find((i) => i.id === postId);
+    const syncSaved = (saved: boolean) =>
+      set((st) => ({
+        savedItems: saved
+          ? st.savedItems
+          : st.savedItems.filter((i) => i.id !== postId),
+      }));
 
     // 1. ZATEN KAYITLIYSA: Popup ile kayıttan çıkartalım mı diye sor
     if (target?.isSaved) {
@@ -273,6 +335,7 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
             return item;
           });
           set({ feedItems: updated });
+          syncSaved(false);
 
           const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(postId);
           if (!isUuid) return;
@@ -315,6 +378,10 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
       return item;
     });
     set({ feedItems: updated });
+    // Kaydedilenler listesi profil açılınca sunucudan tazelenir; burada sadece yeni kayıt başa eklenir.
+    if (target && !get().savedItems.some((i) => i.id === postId)) {
+      set((st) => ({ savedItems: [{ ...target, isSaved: true }, ...st.savedItems] }));
+    }
 
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(postId);
     if (!isUuid) return;
@@ -358,6 +425,7 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
               return item;
             });
             set({ feedItems: unsaved });
+            syncSaved(false);
 
             const sIds2 = new Set(
               mmkvStorage.getItem<string[]>(savedKey) || []
@@ -399,112 +467,92 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
   },
 
   submitRating: async (postId: string, score: number) => {
-    const { feedItems } = get();
     const currentUser = useAuthStore.getState().user;
-    const ratingsKey = getUserRatingsKey(currentUser?.id);
     const normalizedScore = Number(score.toFixed(1));
+    const post =
+      get().feedItems.find((i) => i.id === postId) ||
+      (useUserStore.getState().userPosts.find((i) => i.id === postId) as ExtendedPostDto | undefined);
 
-    // Check if user already rated
-    const userRatings =
-      mmkvStorage.getItem<Record<string, number>>(ratingsKey) || {};
-    const existingPost =
-      feedItems.find((i) => i.id === postId) ||
-      useUserStore.getState().userPosts.find((i) => i.id === postId);
+    // ── İstemci tarafı kurallar (sunucu da aynılarını uygular) ──
+    if (!currentUser?.id) {
+      alertService.warning(i18n.t('common.loginRequired'), i18n.t('common.loginRequired'));
+      return;
+    }
+    if (!isValidScore(normalizedScore)) {
+      alertService.error(i18n.t('rating.invalidScore'));
+      return;
+    }
+    if (post && (post.isOwner || post.userId === currentUser.id)) {
+      alertService.warning(i18n.t('rating.ownPost'));
+      return;
+    }
 
-    const hasAlreadyRated = Boolean(existingPost?.userRating || userRatings[postId]);
-    const previousRating = existingPost?.userRating || userRatings[postId] || 0;
+    const ratingsKey = getUserRatingsKey(currentUser.id);
+    const userRatings = mmkvStorage.getItem<Record<string, number>>(ratingsKey) || {};
+    const previous = post?.userRating ?? userRatings[postId];
+    const snapshot = post ? { averageRating: post.averageRating, totalVotes: post.totalVotes, userRating: post.userRating } : null;
 
-    // Save user's rating to local storage immediately so it persists across sessions
+    // İyimser güncelleme: kullanıcı beklemeden sonucu görür
+    const opt = optimisticAverage(normalizeRating(post?.averageRating) || 0, post?.totalVotes || 0, normalizedScore, previous);
+    patchPostEverywhere(set, postId, (p) => ({ ...p, averageRating: opt.average, totalVotes: opt.votes, userRating: normalizedScore }));
     userRatings[postId] = normalizedScore;
     mmkvStorage.setItem(ratingsKey, userRatings);
 
-
-    // Optimistic UI update in feedItems
-    const updated = feedItems.map((item) => {
-      if (item.id === postId) {
-        const currentVotes = item.totalVotes || 0;
-        const currentAvg = normalizeRating(item.averageRating) || normalizedScore;
-        let total = currentVotes;
-        let newAvg = normalizedScore;
-
-        if (hasAlreadyRated && currentVotes > 0) {
-          total = currentVotes;
-          newAvg = Number(
-            ((currentAvg * currentVotes - previousRating + normalizedScore) / total).toFixed(1)
-          );
-        } else {
-          total = currentVotes + 1;
-          newAvg = Number(
-            ((currentAvg * currentVotes + normalizedScore) / total).toFixed(1)
-          );
-        }
-
-        return {
-          ...item,
-          averageRating: newAvg,
-          totalVotes: total,
-          userRating: normalizedScore,
-        };
-      }
-      return item;
-    });
-
-    set({ feedItems: updated });
-
-    // Sync to userPosts in userStore
-    const userPosts = useUserStore.getState().userPosts;
-    if (userPosts && userPosts.length > 0) {
-      const updatedUserPosts = userPosts.map((item) => {
-        if (item.id === postId) {
-          const currentVotes = item.totalVotes || 0;
-          const currentAvg = normalizeRating(item.averageRating) || normalizedScore;
-          let total = currentVotes;
-          let newAvg = normalizedScore;
-
-          if (hasAlreadyRated && currentVotes > 0) {
-            total = currentVotes;
-            newAvg = Number(
-              ((currentAvg * currentVotes - previousRating + normalizedScore) / total).toFixed(1)
-            );
-          } else {
-            total = currentVotes + 1;
-            newAvg = Number(
-              ((currentAvg * currentVotes + normalizedScore) / total).toFixed(1)
-            );
-          }
-
-          return {
-            ...item,
-            averageRating: newAvg,
-            totalVotes: total,
-            userRating: normalizedScore,
-          };
-        }
-        return item;
-      });
-      useUserStore.setState({ userPosts: updatedUserPosts });
-    }
+    if (!UUID_RE.test(postId)) return; // mock post
 
     try {
-      await ratingService.ratePost({ postId, score: normalizedScore });
-
-      // Refresh current user profile so UserScore is refreshed directly from backend DB
-      const currentUser = useAuthStore.getState().user;
-      if (currentUser?.id) {
-        useUserStore.getState().fetchProfile(currentUser.id);
-      }
+      const result = await ratingService.ratePost({ postId, score: normalizedScore });
+      // Sunucunun kesin değerleriyle düzelt
+      patchPostEverywhere(set, postId, (p) => ({
+        ...p,
+        averageRating: result.averageRating,
+        totalVotes: result.totalVotes,
+        userRating: result.myScore ?? normalizedScore,
+      }));
+      useUserStore.getState().fetchProfile?.(currentUser.id);
     } catch (error: any) {
-      console.log('[OutfitStore] Rating sync error:', error);
+      // Geri al
+      if (snapshot) patchPostEverywhere(set, postId, (p) => ({ ...p, ...snapshot }));
+      if (previous === undefined) delete userRatings[postId];
+      else userRatings[postId] = previous;
+      mmkvStorage.setItem(ratingsKey, userRatings);
       alertService.error(
-        error?.response?.data?.detail || error?.response?.data?.message || 'Puan kaydedilemedi.',
-        'Hata'
+        error?.response?.data?.detail || error?.response?.data?.message || i18n.t('common.error'),
+        i18n.t('common.error')
       );
     }
   },
 
-  addComment: async (postId: string, text: string, parentCommentId?: string | null) => {
+  removeRating: async (postId: string) => {
+    const currentUser = useAuthStore.getState().user;
+    if (!currentUser?.id) return;
+    const ratingsKey = getUserRatingsKey(currentUser.id);
+    const userRatings = mmkvStorage.getItem<Record<string, number>>(ratingsKey) || {};
+    delete userRatings[postId];
+    mmkvStorage.setItem(ratingsKey, userRatings);
+    patchPostEverywhere(set, postId, (p) => ({ ...p, userRating: undefined }));
+    if (!UUID_RE.test(postId)) return;
+    try {
+      const result = await ratingService.removeRating(postId);
+      patchPostEverywhere(set, postId, (p) => ({ ...p, averageRating: result.averageRating, totalVotes: result.totalVotes, userRating: undefined }));
+    } catch (error: any) {
+      alertService.error(error?.response?.data?.detail || i18n.t('common.error'), i18n.t('common.error'));
+    }
+  },
+
+  addComment: async (postId: string, rawText: string, parentCommentId?: string | null) => {
     const { feedItems } = get();
     const currentUser = useAuthStore.getState().user;
+    // Kural: baştaki/sondaki boşluklar kırpılır, boş olamaz, en fazla 500 karakter
+    const text = (rawText || '').trim();
+    if (!text) {
+      alertService.warning(i18n.t('comments.empty'));
+      return;
+    }
+    if (text.length > RULES.comments.contentMaxLength) {
+      alertService.warning(i18n.t('comments.tooLong', { max: RULES.comments.contentMaxLength }));
+      return;
+    }
 
     if (!currentUser || !currentUser.id) {
       alertService.warning(
@@ -609,10 +657,9 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
     }
 
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (isUuid.test(postId) && isUuid.test(currentUser.id)) {
+    if (isUuid.test(postId)) {
       try {
         await commentService.createComment(postId, {
-          userId: currentUser.id,
           content: text,
           parentCommentId: parentCommentId || null,
         });
@@ -670,7 +717,7 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
         const stored = storedLikes[c.commentId];
         const cachedAuthor = userProfileCache.get(c.userId);
 
-        const isLiked = existing?.isLiked ?? stored?.isLiked ?? false;
+        const isLiked = c.isLikedByMe ?? existing?.isLiked ?? stored?.isLiked ?? false;
         const likesCount = c.likeCount ?? existing?.likesCount ?? stored?.count ?? 0;
         const replyCount = c.replyCount ?? existing?.replyCount ?? existing?.replies?.length ?? 0;
 
@@ -681,10 +728,10 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
           parentCommentId: c.parentCommentId || null,
           username: isMe
             ? (currentUser.username || currentUser.fullName || 'Benim Profilim')
-            : (cachedAuthor?.username || c.username || (c.userId?.startsWith('5f6de6') ? 'oguzhan57' : (c.userId ? `user_${c.userId.substring(0, 6)}` : 'FotpuStyle'))),
+            : (c.username || cachedAuthor?.username || (c.userId?.startsWith('5f6de6') ? 'oguzhan57' : (c.userId ? `user_${c.userId.substring(0, 6)}` : 'FotpuStyle'))),
           userAvatarUrl: isMe
             ? (currentUser.profilePictureUrl || (currentUser as any).avatarUrl)
-            : (cachedAuthor?.userAvatarUrl || c.userAvatarUrl || null),
+            : (c.profilePictureUrl || cachedAuthor?.userAvatarUrl || c.userAvatarUrl || null),
           timeAgo: formatTimeAgo(c.createdAt),
           likesCount,
           isLiked,
@@ -718,6 +765,7 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
 
       // Background fetch missing comment user profiles
       const missingCommentUserIds = items
+        .filter((c) => !c.username)
         .map((c) => c.userId)
         .filter((uid) => uid && uid !== currentUser?.id && !userProfileCache.has(uid));
 
@@ -749,7 +797,7 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
         if (item.id === postId) {
           return {
             ...item,
-            commentsCount: items.length,
+            commentsCount: Math.max(item.commentsCount || 0, items.length),
             comments: finalComments,
             topComments: finalComments.slice(0, 2),
           };
@@ -766,7 +814,7 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
           if (item.id === postId) {
             return {
               ...item,
-              commentsCount: items.length,
+              commentsCount: Math.max(item.commentsCount || 0, items.length),
               comments: finalComments,
               topComments: finalComments.slice(0, 2),
             };
@@ -819,13 +867,13 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
           ...c,
           username: isMe
             ? (currentUser.username || currentUser.fullName || 'Benim Profilim')
-            : (cachedAuthor?.username || c.username || (c.userId?.startsWith('5f6de6') ? 'oguzhan57' : (c.userId ? `user_${c.userId.substring(0, 6)}` : 'FotpuStyle'))),
+            : (c.username || cachedAuthor?.username || (c.userId?.startsWith('5f6de6') ? 'oguzhan57' : (c.userId ? `user_${c.userId.substring(0, 6)}` : 'FotpuStyle'))),
           userAvatarUrl: isMe
             ? (currentUser.profilePictureUrl || (currentUser as any).avatarUrl)
-            : (cachedAuthor?.userAvatarUrl || c.userAvatarUrl || null),
+            : (c.profilePictureUrl || cachedAuthor?.userAvatarUrl || c.userAvatarUrl || null),
           timeAgo: formatTimeAgo(c.createdAt),
           likesCount: c.likeCount ?? stored?.count ?? 0,
-          isLiked: stored?.isLiked ?? false,
+          isLiked: c.isLikedByMe ?? stored?.isLiked ?? false,
         };
       });
 
@@ -963,69 +1011,81 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
 
     // Call backend API if valid UUIDs
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (
-      currentUser?.id &&
-      isUuid.test(postId) &&
-      isUuid.test(commentId) &&
-      isUuid.test(currentUser.id)
-    ) {
+    if (currentUser?.id && isUuid.test(postId) && isUuid.test(commentId)) {
       try {
-        if (toggledIsLiked) {
-          await commentService.likeComment(postId, commentId, currentUser.id);
-        } else {
-          await commentService.unlikeComment(postId, commentId, currentUser.id);
-        }
-      } catch (err) {
-        console.log('[OutfitStore] Toggle comment like API error (optimistic update kept):', err);
+        const res = toggledIsLiked
+          ? await commentService.likeComment(postId, commentId)
+          : await commentService.unlikeComment(postId, commentId);
+        // Sunucunun gerçek beğeni sayısıyla düzelt (çift dokunma / eşzamanlı beğeniler)
+        const fix = (c: ExtendedCommentDto): ExtendedCommentDto =>
+          c.commentId === commentId
+            ? { ...c, isLiked: res.isLiked, likesCount: res.likeCount, likeCount: res.likeCount }
+            : { ...c, replies: c.replies?.map(fix) };
+        set((state) => ({
+          feedItems: state.feedItems.map((p) =>
+            p.id === postId ? { ...p, comments: p.comments?.map(fix), topComments: p.topComments?.map(fix) } : p
+          ),
+        }));
+      } catch (err: any) {
+        console.log('[OutfitStore] Yorum beğenisi kaydedilemedi:', err?.message);
       }
     }
   },
 
-  createOutfitPost: async (postData) => {
+  createOutfitPost: async (postData, onProgress, signal) => {
     const currentUser = useAuthStore.getState().user || MOCK_CURRENT_USER;
+    const { media } = postData;
+
+    // Hazırlanmış medyayı yükle (ilerleme çubuğu için onProgress)
+    const created = await postService.createPost(
+      {
+        description: postData.description,
+        fileUri: media.uri,
+        fileType: media.type,
+        fileName: media.fileName,
+        posterUri: media.posterUri,
+        tags: postData.tags,
+        audience: postData.audience,
+      },
+      onProgress,
+      signal
+    );
+
     const newPost: ExtendedPostDto = {
-      id: `user_post_${Date.now()}`,
+      id: created.postId,
       userId: currentUser.id || MOCK_CURRENT_USER.id,
-      username: currentUser.username || currentUser.fullName || 'BenimKombinim',
-      userAvatarUrl:
-        ((currentUser as any).avatarUrl || (currentUser as any).profilePictureUrl) ||
-        MOCK_CURRENT_USER.avatarUrl,
-      title: postData.title || 'Yeni Kombin',
+      username: currentUser.username || currentUser.fullName || undefined,
+      userAvatarUrl: (currentUser as any).profilePictureUrl || (currentUser as any).avatarUrl || null,
+      title: postData.title || null,
       description: postData.description,
-      mediaUrl: postData.fileUri,
-      thumbnailUrl: postData.fileUri,
-      isVideo: false,
-      category: postData.category || 'female',
-      season: postData.season || 'summer',
-      tags: postData.tags || ['#OOTD', '#YeniKombin'],
+      // Sunucu URL'si hazır olana kadar yerel dosyayı göster: önbellekte, anında açılır
+      mediaUrl: created.mediaUrl || media.uri,
+      thumbnailUrl: created.thumbnailUrl || media.posterUri || media.uri,
+      isVideo: created.isVideo,
+      width: created.width,
+      height: created.height,
+      placeholderColor: created.placeholderColor,
+      durationSeconds: created.durationSeconds,
+      audience: postData.audience,
+      category: postData.audience !== undefined ? AUDIENCE_TO_CATEGORY[postData.audience] : undefined,
+      season: postData.season || null,
+      tags: postData.tags || [],
       averageRating: 0,
       totalVotes: 0,
       userRating: undefined,
       isSaved: false,
-      isLiked: false,
+      isOwner: true,
       commentsCount: 0,
       comments: [],
       createdAt: new Date().toISOString(),
     };
 
-    // Send to backend API
-    await postService.createPost({
-      userId: currentUser.id || MOCK_CURRENT_USER.id,
-      description: postData.description,
-      fileUri: postData.fileUri,
-      fileType: 'image/jpeg',
-      fileName: `outfit_${Date.now()}.jpg`,
-      tags: postData.tags,
-    });
-
-    // Prepend to active feed items upon successful creation
-    const { feedItems } = get();
-    const filtered = feedItems.filter((item) => item.id !== newPost.id);
-    set({ feedItems: [newPost, ...filtered] });
+    set((state) => ({ feedItems: [newPost, ...state.feedItems.filter((i) => i.id !== newPost.id)] }));
   },
 
   reset: () => {
     set({
+      savedItems: [],
       feedItems: [],
       currentPage: 1,
       hasNextPage: true,

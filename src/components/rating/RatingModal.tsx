@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useTranslation } from '@/store/languageStore';
 import Svg, { Path } from 'react-native-svg';
+import { StarIcon } from '@/components/common/Icons';
 
 interface RatingModalProps {
   visible: boolean;
@@ -108,7 +109,9 @@ export const RatingModal: React.FC<RatingModalProps> = ({
 
           {/* Big Score Display */}
           <View style={styles.scoreDisplayBox}>
-            <Text style={styles.starIcon}>★</Text>
+            <View style={styles.starIcon}>
+              <StarIcon size={28} color="#E8A33D" />
+            </View>
             <Text style={styles.scoreNumber}>{selectedScore.toFixed(1)}</Text>
             <Text style={styles.maxScore}>/ 10</Text>
           </View>
@@ -273,20 +276,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F5F3FF',
+    backgroundColor: '#E3F2EF',
     borderRadius: 20,
     paddingVertical: 12,
     marginBottom: 14,
   },
   starIcon: {
     fontSize: 28,
-    color: '#FBBF24',
+    color: '#E8A33D',
     marginRight: 6,
   },
   scoreNumber: {
     fontSize: 34,
     fontWeight: '800',
-    color: '#7E47EB',
+    color: '#0F8B7E',
   },
   maxScore: {
     fontSize: 16,
@@ -319,8 +322,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   scoreChipActive: {
-    backgroundColor: '#7E47EB',
-    shadowColor: '#7E47EB',
+    backgroundColor: '#0F8B7E',
+    shadowColor: '#0F8B7E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 4,
@@ -355,7 +358,7 @@ const styles = StyleSheet.create({
   fineTuneValueHint: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#7E47EB',
+    color: '#0F8B7E',
   },
   sliderTouchArea: {
     height: 36,
@@ -372,7 +375,7 @@ const styles = StyleSheet.create({
   },
   sliderTrackFilled: {
     height: '100%',
-    backgroundColor: '#7E47EB',
+    backgroundColor: '#0F8B7E',
     borderRadius: 4,
   },
   sliderThumb: {
@@ -383,10 +386,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#FFFFFF',
     borderWidth: 2.5,
-    borderColor: '#7E47EB',
+    borderColor: '#0F8B7E',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#7E47EB',
+    shadowColor: '#0F8B7E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.35,
     shadowRadius: 4,
@@ -396,7 +399,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#7E47EB',
+    backgroundColor: '#0F8B7E',
   },
   stepperRow: {
     flexDirection: 'row',
@@ -405,7 +408,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   stepBtn: {
-    backgroundColor: '#ECEAFE',
+    backgroundColor: '#E3F2EF',
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 12,
@@ -413,7 +416,7 @@ const styles = StyleSheet.create({
   stepBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#7E47EB',
+    color: '#0F8B7E',
   },
   stepInfoText: {
     fontSize: 11,
@@ -441,10 +444,10 @@ const styles = StyleSheet.create({
     flex: 1.6,
     paddingVertical: 12,
     borderRadius: 14,
-    backgroundColor: '#7E47EB',
+    backgroundColor: '#0F8B7E',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#7E47EB',
+    shadowColor: '#0F8B7E',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 6,
