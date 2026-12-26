@@ -291,8 +291,8 @@ export const ProfileScreen: React.FC = () => {
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={handleRefresh}
-            colors={['#0F8B7E']}
-            tintColor="#0F8B7E"
+            colors={['#6C4CF5']}
+            tintColor="#6C4CF5"
           />
         }
       >
@@ -402,7 +402,7 @@ export const ProfileScreen: React.FC = () => {
               ]}
             >
               {isFollowLoading ? (
-                <ActivityIndicator size="small" color={isFollowing ? '#0F8B7E' : '#FFFFFF'} />
+                <ActivityIndicator size="small" color={isFollowing ? '#6C4CF5' : '#FFFFFF'} />
               ) : (
                 <Text
                   style={[
@@ -432,9 +432,9 @@ export const ProfileScreen: React.FC = () => {
                   >
                     <Svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                       {key === 'posts' ? (
-                        <Path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" stroke={active ? '#0F8B7E' : '#9CA3AF'} strokeWidth="2" strokeLinejoin="round" />
+                        <Path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" stroke={active ? '#6C4CF5' : '#9CA3AF'} strokeWidth="2" strokeLinejoin="round" />
                       ) : (
-                        <Path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" stroke={active ? '#0F8B7E' : '#9CA3AF'} strokeWidth="2" strokeLinejoin="round" />
+                        <Path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" stroke={active ? '#6C4CF5' : '#9CA3AF'} strokeWidth="2" strokeLinejoin="round" />
                       )}
                     </Svg>
                     <Text style={[styles.gridTabText, active && styles.gridTabTextActive]}>
@@ -491,7 +491,7 @@ export const ProfileScreen: React.FC = () => {
                   </Text>
                   <View style={styles.gridRatingRow}>
                     <View style={styles.gridRatingStar}>
-                      <StarIcon size={11} color="#E8A33D" />
+                      <StarIcon size={11} color="#F4603F" />
                     </View>
                     <Text style={styles.gridRatingText}>
                       {item.totalVotes && item.totalVotes > 0
@@ -530,7 +530,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   followActiveActionBtn: {
-    backgroundColor: '#0F8B7E',
+    backgroundColor: '#6C4CF5',
   },
   followingActionBtn: {
     backgroundColor: '#F3F4F6',
@@ -570,13 +570,13 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#E3F2EF',
+    backgroundColor: '#EFEBFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   scrollContainer: {
     flex: 1,
-    backgroundColor: '#F7F6F3',
+    backgroundColor: '#F7F7FB',
   },
   profileHeader: {
     alignItems: 'center',
@@ -594,7 +594,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: '#F0F0F0',
     borderWidth: 3,
-    borderColor: '#0F8B7E',
+    borderColor: '#6C4CF5',
   },
   avatarImage: {
     width: '100%',
@@ -719,7 +719,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent',
   },
   gridTabBtnActive: {
-    borderBottomColor: '#0F8B7E',
+    borderBottomColor: '#6C4CF5',
   },
   gridTabText: {
     fontSize: 14,
@@ -727,7 +727,7 @@ const styles = StyleSheet.create({
     color: '#9CA3AF',
   },
   gridTabTextActive: {
-    color: '#0F8B7E',
+    color: '#6C4CF5',
   },
   savedHint: {
     fontSize: 12,
@@ -740,7 +740,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
     paddingTop: 10,
-    backgroundColor: '#F7F6F3',
+    backgroundColor: '#F7F7FB',
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -749,7 +749,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 18,
     paddingBottom: 6,
-    backgroundColor: '#F7F6F3',
+    backgroundColor: '#F7F7FB',
   },
   sectionTitle: {
     fontSize: 18,
@@ -759,8 +759,8 @@ const styles = StyleSheet.create({
   postCountBadge: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#0F8B7E',
-    backgroundColor: '#E3F2EF',
+    color: '#6C4CF5',
+    backgroundColor: '#EFEBFF',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,

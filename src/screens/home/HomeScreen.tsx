@@ -138,7 +138,7 @@ export const HomeScreen: React.FC = () => {
         onEndReachedThreshold={0.6}
         drawDistance={1200}
         refreshControl={
-          <RefreshControl refreshing={isRefreshing} onRefresh={refreshFeed} colors={['#0F8B7E']} />
+          <RefreshControl refreshing={isRefreshing} onRefresh={refreshFeed} colors={['#6C4CF5']} />
         }
         renderItem={({ item }) => (
           <View style={styles.feedSection}>
@@ -154,7 +154,7 @@ export const HomeScreen: React.FC = () => {
           </View>
         )}
         ListFooterComponent={
-          isLoading && feedItems.length > 0 ? <ActivityIndicator style={{ marginVertical: 24 }} color="#0F8B7E" /> : null
+          isLoading && feedItems.length > 0 ? <ActivityIndicator style={{ marginVertical: 24 }} color="#6C4CF5" /> : null
         }
       />
 
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   },
   scrollContainer: {
     flex: 1,
-    backgroundColor: '#F7F6F3',
+    backgroundColor: '#F7F7FB',
   },
   scrollContent: {
     paddingHorizontal: 16,
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   filterPillActive: {
-    backgroundColor: '#E3F2EF',
+    backgroundColor: '#EFEBFF',
   },
   filterPillInactive: {
     backgroundColor: '#ECEEF2',

@@ -11,7 +11,7 @@ import Svg, { Path, Circle } from 'react-native-svg';
 
 const Tab = createBottomTabNavigator<AppTabParamList>();
 
-const ACTIVE_COLOR = '#0F8B7E';
+const ACTIVE_COLOR = '#6C4CF5';
 const INACTIVE_COLOR = '#8E8E93';
 
 /** Ortadaki Paylaş sekmesinin kendi ekranı yok: basınca yükleme ekranı modal olarak açılır. */

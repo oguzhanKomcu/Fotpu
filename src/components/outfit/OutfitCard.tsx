@@ -239,11 +239,11 @@ export const OutfitCard = memo<OutfitCardProps>(({
               width="24"
               height="24"
               viewBox="0 0 24 24"
-              fill={outfit.isSaved ? '#0F8B7E' : 'none'}
+              fill={outfit.isSaved ? '#6C4CF5' : 'none'}
             >
               <Path
                 d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
-                stroke={outfit.isSaved ? '#0F8B7E' : '#111827'}
+                stroke={outfit.isSaved ? '#6C4CF5' : '#111827'}
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -298,7 +298,7 @@ export const OutfitCard = memo<OutfitCardProps>(({
                 myTier ? { backgroundColor: myTier.color, borderColor: myTier.color } : styles.ratingPillDefault,
               ]}
             >
-              {myTier && outfit.userRating != null ? null : <StarIcon size={13} color="#0F8B7E" filled={false} strokeWidth={2.2} />}
+              {myTier && outfit.userRating != null ? null : <StarIcon size={13} color="#6C4CF5" filled={false} strokeWidth={2.2} />}
               <Text
                 style={[
                   styles.ratingPillText,
@@ -440,7 +440,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   notFollowingBtn: {
-    backgroundColor: '#0F8B7E',
+    backgroundColor: '#6C4CF5',
   },
   followingBtn: {
     backgroundColor: '#F3F4F6',
@@ -524,12 +524,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ratingPillDefault: {
-    backgroundColor: '#E3F2EF',
+    backgroundColor: '#EFEBFF',
   },
   ratingPillRated: {
-    backgroundColor: '#E3F2EF',
+    backgroundColor: '#EFEBFF',
     borderWidth: 1,
-    borderColor: '#0F8B7E',
+    borderColor: '#6C4CF5',
   },
   ratingPillText: {
     fontSize: 12,
@@ -537,7 +537,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   ratingPillTextDefault: {
-    color: '#0F8B7E',
+    color: '#6C4CF5',
   },
   ratingPillTextRated: {
     color: '#FFFFFF',
@@ -549,7 +549,7 @@ const styles = StyleSheet.create({
   },
   starIcon: {
     fontSize: 15,
-    color: '#E8A33D',
+    color: '#F4603F',
   },
   starScoreNumber: {
     fontSize: 14,

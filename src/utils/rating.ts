@@ -36,7 +36,7 @@ export type RatingTier = {
 export const getRatingTier = (score: number): RatingTier => {
   if (score >= 9.5) return { key: 'iconic', labelKey: 'rating.tiers.iconic', emoji: '👑', color: '#E0A526' };
   if (score >= 8) return { key: 'great', labelKey: 'rating.tiers.great', emoji: '🔥', color: '#E4572E' };
-  if (score >= 6) return { key: 'good', labelKey: 'rating.tiers.good', emoji: '✨', color: '#0F8B7E' };
+  if (score >= 6) return { key: 'good', labelKey: 'rating.tiers.good', emoji: '✨', color: '#6C4CF5' };
   if (score >= 4) return { key: 'meh', labelKey: 'rating.tiers.meh', emoji: '🙂', color: '#5B7083' };
   return { key: 'miss', labelKey: 'rating.tiers.miss', emoji: '🫤', color: '#8A8F98' };
 };
