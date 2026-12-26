@@ -57,7 +57,11 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
       setUsernameError(t('auth.errors.usernameRequired'));
       isValid = false;
     } else if (username.trim().length < 3) {
-      setUsernameError('Kullanıcı adı en az 3 karakter olmalıdır.');
+      setUsernameError(t('auth.errors.usernameTooShort'));
+      isValid = false;
+    } else if (!/^[a-zA-Z0-9_]+$/.test(username.trim())) {
+      // Backend kuralıyla aynı (RegisterUserCommand): sadece İngilizce harf, rakam ve _
+      setUsernameError(t('auth.errors.usernameInvalidChars'));
       isValid = false;
     }
 

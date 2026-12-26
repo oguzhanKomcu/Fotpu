@@ -81,6 +81,8 @@ export interface TranslationSchema {
       fillRequiredFields: string;
       fullNameRequired: string;
       usernameRequired: string;
+      usernameTooShort: string;
+      usernameInvalidChars: string;
       emailRequired: string;
       invalidEmail: string;
       passwordRequired: string;

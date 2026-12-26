@@ -74,6 +74,8 @@ export const tr: TranslationSchema = {
       fillRequiredFields: 'Lütfen zorunlu alanları doldurun.',
       fullNameRequired: 'Ad soyad zorunludur.',
       usernameRequired: 'Kullanıcı adı zorunludur.',
+      usernameTooShort: 'Kullanıcı adı en az 3 karakter olmalıdır.',
+      usernameInvalidChars: 'Kullanıcı adında sadece harf (ç, ğ, ı, ö, ş, ü hariç), rakam ve _ kullanılabilir. Boşluk ve nokta olmaz.',
       emailRequired: 'E-posta adresi zorunludur.',
       invalidEmail: 'Geçerli bir e-posta adresi giriniz.',
       passwordRequired: 'Şifre zorunludur.',

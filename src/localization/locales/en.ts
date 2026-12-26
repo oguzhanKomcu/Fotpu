@@ -74,6 +74,8 @@ export const en: TranslationSchema = {
       fillRequiredFields: 'Please fill in all required fields.',
       fullNameRequired: 'Full name is required.',
       usernameRequired: 'Username is required.',
+      usernameTooShort: 'Username must be at least 3 characters.',
+      usernameInvalidChars: 'Username can only contain English letters, digits and _. No spaces or dots.',
       emailRequired: 'Email is required.',
       invalidEmail: 'Please enter a valid email address.',
       passwordRequired: 'Password is required.',
