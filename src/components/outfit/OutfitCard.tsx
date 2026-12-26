@@ -121,6 +121,7 @@ export const OutfitCard = memo<OutfitCardProps>(({
   const myTier = outfit.userRating ? getRatingTier(outfit.userRating) : null;
   const avgTier = ratingsCount > 0 ? getRatingTier(ratingScore) : null;
   const mediaAspect = feedAspectRatio(outfit.width, outfit.height);
+  const formatScore = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
   return (
     <View style={styles.card}>
@@ -302,9 +303,10 @@ export const OutfitCard = memo<OutfitCardProps>(({
                   myTier ? styles.ratingPillTextRated : styles.ratingPillTextDefault,
                 ]}
               >
-                {myTier
-                  ? `${myTier.emoji} ${outfit.userRating}`
-                  : t('discover.rateButtonText')}
+                {/* Puan verilmediyse davet, verildiyse kendi puanı + düzenle işareti (dokununca güncellenir) */}
+                {myTier && outfit.userRating != null
+                  ? `${t('discover.yourRatingShort', { score: formatScore(outfit.userRating) })}  ✎`
+                  : `☆ ${t('discover.rateButtonText')}`}
               </Text>
             </TouchableOpacity>
           ) : null}
@@ -320,9 +322,13 @@ export const OutfitCard = memo<OutfitCardProps>(({
 
       {/* Ratings Count */}
       <Text style={styles.ratingsCountText}>
-        {ratingsCount > 0
-          ? `${ratingsCount.toLocaleString()} ${t('discover.ratingsCount')}`
-          : t('discover.firstToRate')}
+        {ratingsCount === 0
+          ? (isOwnPost ? t('discover.noRatingsYet') : t('discover.firstToRate'))
+          : !isOwnPost && outfit.userRating != null
+            ? (ratingsCount === 1
+                ? t('discover.onlyYouRated')
+                : t('discover.youAndOthersRated', { count: ratingsCount - 1 }))
+            : t('discover.peopleRated', { count: ratingsCount })}
       </Text>
 
       {/* Caption */}

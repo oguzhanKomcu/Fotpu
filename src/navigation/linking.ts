@@ -20,8 +20,6 @@ export const linking: LinkingOptions<RootStackParamList> = {
       App: {
         screens: {
           Home: 'home',
-          Wardrobe: 'wardrobe',
-          Saved: 'saved',
           Discover: 'discover',
           Upload: 'upload',
           Messages: 'messages',

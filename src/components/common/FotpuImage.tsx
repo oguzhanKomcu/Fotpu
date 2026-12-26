@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LayoutChangeEvent } from 'react-native';
 import { StyleSheet, View, Platform, StyleProp, ViewStyle, ImageStyle } from 'react-native';
 import FastImage, { Priority, ResizeMode } from 'react-native-fast-image';
 import { AppColors } from '@/theme/colors';
@@ -57,6 +58,16 @@ export const FotpuImage: React.FC<FotpuImageProps> = ({
   onError,
 }) => {
   const [hasError, setHasError] = useState(false);
+  // Görsel, kutunun gerçek boyutu bilinene kadar istenmez. Glide isteği başlattığı andaki boyuta göre kırpar;
+  // ilk ölçümden önce başlarsa resim önce yanlış (yakın) kırpılmış görünür, ölçüm gelince uzaklaşır.
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const handleLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (width <= 0 || height <= 0) return;
+    const w = Math.round(width);
+    const h = Math.round(height);
+    setSize((prev) => (prev && prev.width === w && prev.height === h ? prev : { width: w, height: h }));
+  };
   const normalizedUri = normalizeImageUri(uri);
 
   useEffect(() => {
@@ -70,9 +81,11 @@ export const FotpuImage: React.FC<FotpuImageProps> = ({
   }
 
   return (
-    <View style={[styles.container, bg, style as StyleProp<ViewStyle>]}>
+    <View style={[styles.container, bg, style as StyleProp<ViewStyle>]} onLayout={handleLayout}>
+      {size ? (
       <FastImage
-        style={StyleSheet.absoluteFill}
+        key={`${size.width}x${size.height}`}
+        style={{ position: 'absolute', top: 0, left: 0, width: size.width, height: size.height }}
         source={{ uri: normalizedUri, priority: PRIORITY[priority], cache: FastImage.cacheControl.immutable }}
         resizeMode={RESIZE[resizeMode]}
         onLoad={onLoad}
@@ -81,6 +94,7 @@ export const FotpuImage: React.FC<FotpuImageProps> = ({
           onError?.();
         }}
       />
+      ) : null}
     </View>
   );
 };

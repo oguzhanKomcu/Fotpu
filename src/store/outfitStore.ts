@@ -37,6 +37,11 @@ interface OutfitState {
   discoverTotal: number;
   isDiscoverLoading: boolean;
   fetchDiscover: (reset?: boolean) => Promise<void>;
+
+  // Kaydedilenler: sadece sahibinin görebildiği liste (sunucu token'daki kullanıcıya göre döner).
+  savedItems: ExtendedPostDto[];
+  isSavedLoading: boolean;
+  fetchSaved: () => Promise<void>;
   setDiscoverFilter: (f: { tag?: string | null; audience?: Audience | undefined | null }) => void;
 
   // Actions
@@ -125,6 +130,31 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
   discoverHasNext: true,
   discoverTotal: 0,
   isDiscoverLoading: false,
+
+  savedItems: [],
+  isSavedLoading: false,
+
+  fetchSaved: async () => {
+    if (get().isSavedLoading) return;
+    set({ isSavedLoading: true });
+    try {
+      const rows = await socialService.getSavedPosts(1, 50);
+      const ids: string[] = rows.map((r: any) => r.postId).filter((id: any) => typeof id === 'string');
+      // Sunucu sadece id döner; gönderileri paralel çekip kayıt sırasını (en yeni kayıt önce) koruyoruz.
+      const known = new Map([...get().feedItems, ...get().savedItems].map((i) => [i.id, i]));
+      const results = await Promise.allSettled(ids.map((id) => postService.getPost(id)));
+      const posts = results
+        .map((r) => (r.status === 'fulfilled' ? r.value : null))
+        .filter((x): x is any => !!x && (x as any).isActive !== false);
+      const mapped = mapFeedItems(posts, Array.from(known.values())).map((x) => ({ ...x, isSaved: true }));
+      prefetchImages(mapped.map((m) => m.thumbnailUrl || m.mediaUrl));
+      set({ savedItems: mapped });
+    } catch (e: any) {
+      console.log('[OutfitStore] fetchSaved error:', e?.message);
+    } finally {
+      set({ isSavedLoading: false });
+    }
+  },
 
   fetchDiscover: async (reset = false) => {
     const { discoverPage, discoverHasNext, isDiscoverLoading, discoverTag, discoverAudience } = get();
@@ -265,7 +295,13 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
       return;
     }
 
-    const target = feedItems.find((i) => i.id === postId);
+    const target = feedItems.find((i) => i.id === postId) ?? get().savedItems.find((i) => i.id === postId);
+    const syncSaved = (saved: boolean) =>
+      set((st) => ({
+        savedItems: saved
+          ? st.savedItems
+          : st.savedItems.filter((i) => i.id !== postId),
+      }));
 
     // 1. ZATEN KAYITLIYSA: Popup ile kayıttan çıkartalım mı diye sor
     if (target?.isSaved) {
@@ -296,6 +332,7 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
             return item;
           });
           set({ feedItems: updated });
+          syncSaved(false);
 
           const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(postId);
           if (!isUuid) return;
@@ -338,6 +375,10 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
       return item;
     });
     set({ feedItems: updated });
+    // Kaydedilenler listesi profil açılınca sunucudan tazelenir; burada sadece yeni kayıt başa eklenir.
+    if (target && !get().savedItems.some((i) => i.id === postId)) {
+      set((st) => ({ savedItems: [{ ...target, isSaved: true }, ...st.savedItems] }));
+    }
 
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(postId);
     if (!isUuid) return;
@@ -381,6 +422,7 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
               return item;
             });
             set({ feedItems: unsaved });
+            syncSaved(false);
 
             const sIds2 = new Set(
               mmkvStorage.getItem<string[]>(savedKey) || []
@@ -1040,6 +1082,7 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
 
   reset: () => {
     set({
+      savedItems: [],
       feedItems: [],
       currentPage: 1,
       hasNextPage: true,

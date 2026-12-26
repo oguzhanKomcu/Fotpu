@@ -9,6 +9,10 @@ export interface LanguageInfo {
 
 export interface TranslationSchema {
   common: {
+    tabHome: string;
+    tabDiscover: string;
+    tabShare: string;
+    tabProfile: string;
     save: string;
     savedSuccess: string;
     unsavedSuccess: string;
@@ -127,6 +131,11 @@ export interface TranslationSchema {
     rateLook: string;
     rateOutfitTitle: string;
     rateButtonText: string;
+    yourRatingShort: string;
+    peopleRated: string;
+    youAndOthersRated: string;
+    onlyYouRated: string;
+    noRatingsYet: string;
     ratedButtonText: string;
     yourRating: string;
     likesCount: string;
@@ -222,6 +231,10 @@ export interface TranslationSchema {
     edited: string;
   };
   profile: {
+    postsTab: string;
+    savedTab: string;
+    savedPrivateHint: string;
+    noSavedYet: string;
     title: string;
     totalStyleScore: string;
     editProfile: string;

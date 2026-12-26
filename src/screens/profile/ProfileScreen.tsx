@@ -24,6 +24,7 @@ import { userProfileCache } from '@/services/cache/userProfileCache';
 import { UserProfileDto } from '@/types/user';
 import { ExtendedPostDto } from '@/services/mock/testData';
 import Svg, { Path } from 'react-native-svg';
+import { useOutfitStore } from '@/store/outfitStore';
 
 export const ProfileScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
@@ -201,7 +202,16 @@ export const ProfileScreen: React.FC = () => {
     userScore: 0,
   });
 
-  const activePosts = isMe ? myPosts : otherPosts;
+  // Kaydedilenler sekmesi sadece kendi profilinde var; liste sunucuda kullanıcıya özel, başkası göremez.
+  const [gridTab, setGridTab] = useState<'posts' | 'saved'>('posts');
+  const savedItems = useOutfitStore((st) => st.savedItems);
+  const isSavedLoading = useOutfitStore((st) => st.isSavedLoading);
+  const fetchSaved = useOutfitStore((st) => st.fetchSaved);
+  useEffect(() => {
+    if (isMe && gridTab === 'saved') fetchSaved();
+  }, [isMe, gridTab, fetchSaved]);
+  const showSaved = isMe && gridTab === 'saved';
+  const activePosts = showSaved ? savedItems : isMe ? myPosts : otherPosts;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -372,21 +382,53 @@ export const ProfileScreen: React.FC = () => {
         </View>
 
         {/* Section Header: Outfits */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>
-            {isMe ? t('profile.myOutfits') : 'Gönderiler'}
-          </Text>
-          <Text style={styles.postCountBadge}>
-            {activePosts.length} {isMe ? t('profile.myOutfits') : 'Gönderi'}
-          </Text>
-        </View>
+        {isMe ? (
+          <View>
+            <View style={styles.gridTabs}>
+              {(['posts', 'saved'] as const).map((key) => {
+                const active = gridTab === key;
+                return (
+                  <TouchableOpacity
+                    key={key}
+                    activeOpacity={0.8}
+                    onPress={() => setGridTab(key)}
+                    style={[styles.gridTabBtn, active && styles.gridTabBtnActive]}
+                  >
+                    <Svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                      {key === 'posts' ? (
+                        <Path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" stroke={active ? '#0F8B7E' : '#9CA3AF'} strokeWidth="2" strokeLinejoin="round" />
+                      ) : (
+                        <Path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" stroke={active ? '#0F8B7E' : '#9CA3AF'} strokeWidth="2" strokeLinejoin="round" />
+                      )}
+                    </Svg>
+                    <Text style={[styles.gridTabText, active && styles.gridTabTextActive]}>
+                      {key === 'posts' ? `${t('profile.postsTab')} · ${myPosts.length}` : t('profile.savedTab')}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            {showSaved ? (
+              <Text style={styles.savedHint}>🔒 {t('profile.savedPrivateHint')}</Text>
+            ) : null}
+          </View>
+        ) : (
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>{t('profile.postsTab')}</Text>
+            <Text style={styles.postCountBadge}>{activePosts.length}</Text>
+          </View>
+        )}
 
         {/* 2-Column Outfit Grid */}
         <View style={styles.gridContainer}>
           {activePosts.length === 0 ? (
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyIcon}>👗</Text>
-              <Text style={styles.emptyText}>{t('profile.noOutfitsYet')}</Text>
+              <Text style={styles.emptyIcon}>{showSaved ? '🔖' : '📷'}</Text>
+              <Text style={styles.emptyText}>
+                {showSaved
+                  ? (isSavedLoading ? t('common.loading') : t('profile.noSavedYet'))
+                  : t('profile.noOutfitsYet')}
+              </Text>
             </View>
           ) : (
             activePosts.map((item) => (
@@ -582,6 +624,42 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: '#333333',
+  },
+  gridTabs: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#F0F0F0',
+    marginTop: 12,
+  },
+  gridTabBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  gridTabBtnActive: {
+    borderBottomColor: '#0F8B7E',
+  },
+  gridTabText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#9CA3AF',
+  },
+  gridTabTextActive: {
+    color: '#0F8B7E',
+  },
+  savedHint: {
+    fontSize: 12,
+    color: '#6B7280',
+    textAlign: 'center',
+    paddingTop: 10,
+    backgroundColor: '#F7F6F3',
   },
   sectionHeader: {
     flexDirection: 'row',

@@ -23,8 +23,6 @@ export type ProfileStackParamList = {
 
 export type AppTabParamList = {
   Home: undefined;
-  Wardrobe: undefined;
-  Saved: undefined;
   Profile: NavigatorScreenParams<ProfileStackParamList> | undefined;
   Discover?: undefined;
   Upload?: undefined;

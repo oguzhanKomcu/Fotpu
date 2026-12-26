@@ -2,6 +2,10 @@ import { TranslationSchema } from '../types';
 
 export const en: TranslationSchema = {
   common: {
+    tabHome: 'Home',
+    tabDiscover: 'Discover',
+    tabShare: 'Share',
+    tabProfile: 'Profile',
     save: 'Save',
     savedSuccess: 'Saved',
     unsavedSuccess: 'Removed from Saved',
@@ -119,7 +123,12 @@ export const en: TranslationSchema = {
     clearFilters: 'Clear Filters',
     rateLook: 'Rate Outfit',
     rateOutfitTitle: 'Rate this outfit',
-    rateButtonText: 'RATING',
+    rateButtonText: 'Rate',
+    yourRatingShort: 'You: {{score}}',
+    peopleRated: '{{count}} people rated',
+    youAndOthersRated: 'You and {{count}} others rated',
+    onlyYouRated: 'Only you rated',
+    noRatingsYet: 'No ratings yet',
     ratedButtonText: 'RATED',
     yourRating: 'Your rating',
     likesCount: 'likes',
@@ -215,6 +224,10 @@ export const en: TranslationSchema = {
     edited: 'edited',
   },
   profile: {
+    postsTab: 'Posts',
+    savedTab: 'Saved',
+    savedPrivateHint: 'Only you can see what you save',
+    noSavedYet: 'Nothing saved yet. Tap 🔖 on a post to save it.',
     title: 'My Profile',
     totalStyleScore: 'Total Style Score',
     editProfile: 'Edit Profile',

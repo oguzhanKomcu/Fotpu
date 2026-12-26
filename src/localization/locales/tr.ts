@@ -2,6 +2,10 @@ import { TranslationSchema } from '../types';
 
 export const tr: TranslationSchema = {
   common: {
+    tabHome: 'Ana Sayfa',
+    tabDiscover: 'Keşfet',
+    tabShare: 'Paylaş',
+    tabProfile: 'Profil',
     save: 'Kaydet',
     savedSuccess: 'Kayıt Edildi',
     unsavedSuccess: 'Kayıt Kaldırıldı',
@@ -119,7 +123,12 @@ export const tr: TranslationSchema = {
     clearFilters: 'Filtreleri Temizle',
     rateLook: 'Puan Ver',
     rateOutfitTitle: 'Bu Gönderiye Puan Ver',
-    rateButtonText: 'PUAN',
+    rateButtonText: 'Puan ver',
+    yourRatingShort: 'Puanın {{score}}',
+    peopleRated: '{{count}} kişi puanladı',
+    youAndOthersRated: 'Sen ve {{count}} kişi daha puanladı',
+    onlyYouRated: 'Sadece sen puanladın',
+    noRatingsYet: 'Henüz puan yok',
     ratedButtonText: 'PUAN',
     yourRating: 'Puanın',
     likesCount: 'beğeni',
@@ -215,6 +224,10 @@ export const tr: TranslationSchema = {
     edited: 'düzenlendi',
   },
   profile: {
+    postsTab: 'Gönderiler',
+    savedTab: 'Kaydedilenler',
+    savedPrivateHint: 'Kaydettiklerini sadece sen görürsün',
+    noSavedYet: 'Henüz bir şey kaydetmedin. Gönderilerdeki 🔖 ile kaydet.',
     title: 'Profilim',
     totalStyleScore: 'Toplam Stil Skoru',
     editProfile: 'Profili Düzenle',
