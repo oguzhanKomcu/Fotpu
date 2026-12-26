@@ -410,7 +410,7 @@ export const ProfileScreen: React.FC = () => {
                     <Text style={styles.gridRatingStar}>⭐</Text>
                     <Text style={styles.gridRatingText}>
                       {item.totalVotes && item.totalVotes > 0
-                        ? `${(item.averageRating || 0).toFixed(1)} / 5 (${item.totalVotes})`
+                        ? `${(item.averageRating || 0).toFixed(1)} / 10 (${item.totalVotes})`
                         : t('discover.firstToRate')}
                     </Text>
                   </View>
