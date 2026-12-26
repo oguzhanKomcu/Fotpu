@@ -297,6 +297,9 @@ export const tr: TranslationSchema = {
     badgesLabel: 'rozet',
     shareProfile: 'Profili Paylaş',
     firstPostCta: 'İlk gönderini paylaş',
+    scoreTitle: 'Ortalama puan',
+    ratersCount: '{{count}} kişi puanladı',
+    noRatingsYet: 'Henüz puan almadı',
   },
   editProfile: {
     title: 'Profili düzenle',

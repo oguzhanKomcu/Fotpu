@@ -297,6 +297,9 @@ export const en: TranslationSchema = {
     badgesLabel: 'badges',
     shareProfile: 'Share Profile',
     firstPostCta: 'Share your first post',
+    scoreTitle: 'Average rating',
+    ratersCount: '{{count}} people rated',
+    noRatingsYet: 'No ratings yet',
   },
   editProfile: {
     title: 'Edit profile',

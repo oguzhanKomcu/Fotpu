@@ -291,6 +291,9 @@ export interface TranslationSchema {
     badgesLabel: string;
     shareProfile: string;
     firstPostCta: string;
+    scoreTitle: string;
+    ratersCount: string;
+    noRatingsYet: string;
   };
   editProfile: {
     title: string;

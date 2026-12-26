@@ -26,7 +26,8 @@ import { userProfileCache } from '@/services/cache/userProfileCache';
 import { UserProfileDto } from '@/types/user';
 import { ExtendedPostDto } from '@/services/mock/testData';
 import Svg, { Path } from 'react-native-svg';
-import { StarIcon, LockIcon, BookmarkIcon, CameraIcon, MedalIcon, PlayIcon, ChevronLeftIcon } from '@/components/common/Icons';
+import LinearGradient from 'react-native-linear-gradient';
+import { StarIcon, LockIcon, BookmarkIcon, CameraIcon, MedalIcon, PlayIcon, ChevronLeftIcon, SendIcon, PencilIcon } from '@/components/common/Icons';
 import { ThemeResultDto } from '@/types/post';
 import { useOutfitStore } from '@/store/outfitStore';
 
@@ -233,6 +234,7 @@ export const ProfileScreen: React.FC = () => {
 
   const postCount = isMe ? myPosts.length : otherPosts.length;
   const score = activeUser?.userScore ?? 0;
+  const ratersCount = activeUser?.ratersCount ?? 0;
   const profileLink = `https://fotpu.app/profile/${activeUser?.username || ''}`;
   const openFollowList = (initialTab: 'followers' | 'following') =>
     navigation.navigate('FollowList', {
@@ -246,26 +248,7 @@ export const ProfileScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-      {/* Üst çubuk: kullanıcı adı solda (Instagram/Threads gibi), ayarlar sağda */}
-      <View style={styles.header}>
-        {!isMe ? (
-          <TouchableOpacity activeOpacity={0.7} onPress={() => navigation.goBack()} style={styles.iconBtn} hitSlop={8}>
-            <ChevronLeftIcon size={26} color="#14161A" />
-          </TouchableOpacity>
-        ) : null}
-        <Text style={[styles.headerTitle, !isMe && styles.headerTitleWithBack]} numberOfLines={1}>
-          {activeUser?.username || ''}
-        </Text>
-        {isMe ? (
-          <TouchableOpacity activeOpacity={0.7} onPress={() => navigation.navigate('Settings')} style={styles.iconBtn} hitSlop={8}>
-            <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <Path d="M4 7h16M4 12h16M4 17h16" stroke="#14161A" strokeWidth="2" strokeLinecap="round" />
-            </Svg>
-          </TouchableOpacity>
-        ) : null}
-      </View>
-
+      <StatusBar barStyle="dark-content" backgroundColor="#F3EFFF" />
       <ScrollView
         showsVerticalScrollIndicator={false}
         style={styles.scrollContainer}
@@ -273,133 +256,158 @@ export const ProfileScreen: React.FC = () => {
           <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} colors={['#6C4CF5']} tintColor="#6C4CF5" />
         }
       >
-        <View style={styles.profileHeader}>
-          {/* Avatar + sayılar */}
-          <View style={styles.topRow}>
-            <View style={styles.avatarRing}>
-              <View style={styles.avatarInner}>
-                <FotpuImage uri={activeUser?.profilePictureUrl} style={styles.avatarImage} />
-              </View>
-            </View>
-            <View style={styles.statsRow}>
-              <View style={styles.statBox}>
-                <Text style={styles.statNumber}>{formatCount(postCount)}</Text>
-                <Text style={styles.statLabel}>{t('profile.postsStat')}</Text>
-              </View>
-              <TouchableOpacity activeOpacity={0.6} onPress={() => openFollowList('followers')} style={styles.statBox}>
-                <Text style={styles.statNumber}>{formatCount(activeUser?.followersCount ?? 0)}</Text>
-                <Text style={styles.statLabel}>{t('profile.followers')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity activeOpacity={0.6} onPress={() => openFollowList('following')} style={styles.statBox}>
-                <Text style={styles.statNumber}>{formatCount(activeUser?.followingCount ?? 0)}</Text>
-                <Text style={styles.statLabel}>{t('profile.following')}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* İsim + puan */}
-          {activeUser?.fullName ? <Text style={styles.fullNameText}>{activeUser.fullName}</Text> : null}
-          {score > 0 || badges.length > 0 ? (
-          <View style={styles.scoreRow}>
-            {score > 0 ? (
-              <>
-                <StarIcon size={13} color="#F4603F" />
-                <Text style={styles.scoreText}>
-                  <Text style={styles.scoreValue}>{score.toFixed(1)}</Text> {t('profile.pointsLabel')}
-                </Text>
-              </>
-            ) : null}
-            {badges.length > 0 ? (
-              <>
-                {score > 0 ? <View style={styles.dot} /> : null}
-                <MedalIcon size={14} />
-                <Text style={styles.scoreText}>
-                  <Text style={styles.scoreValue}>{badges.length}</Text> {t('profile.badgesLabel')}
-                </Text>
-              </>
-            ) : null}
-          </View>
-          ) : null}
-
-          {/* Eylemler */}
-          <View style={styles.actionsRow}>
-            {isMe ? (
-              <TouchableOpacity activeOpacity={0.75} onPress={() => navigation.navigate('EditProfile')} style={[styles.actionBtn, styles.actionBtnMuted]}>
-                <Text style={styles.actionBtnMutedText}>{t('profile.editProfile')}</Text>
+        {/* Yumuşak mor zemin; avatar ortada, zeminin altına taşar */}
+        <LinearGradient colors={['#F3EFFF', '#FFFFFF']} style={styles.hero}>
+          <View style={styles.topBar}>
+            {!isMe ? (
+              <TouchableOpacity activeOpacity={0.7} onPress={() => navigation.goBack()} style={styles.roundBtn} hitSlop={8}>
+                <ChevronLeftIcon size={22} color="#14161A" />
               </TouchableOpacity>
             ) : (
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={handleToggleFollow}
-                disabled={isFollowLoading}
-                style={[styles.actionBtn, isFollowing ? styles.actionBtnMuted : styles.actionBtnPrimary]}
-              >
-                {isFollowLoading ? (
-                  <ActivityIndicator size="small" color={isFollowing ? '#14161A' : '#FFFFFF'} />
-                ) : (
-                  <Text style={isFollowing ? styles.actionBtnMutedText : styles.actionBtnPrimaryText}>
-                    {isFollowing ? t('common.following') : t('common.follow')}
-                  </Text>
-                )}
-              </TouchableOpacity>
+              <View style={styles.roundBtnPlaceholder} />
             )}
-            <TouchableOpacity activeOpacity={0.75} onPress={handleShareProfile} style={[styles.actionBtn, styles.actionBtnMuted]}>
-              <Text style={styles.actionBtnMutedText}>{t('profile.shareProfile')}</Text>
-            </TouchableOpacity>
+            <View style={styles.topBarRight}>
+              <TouchableOpacity activeOpacity={0.7} onPress={handleShareProfile} style={styles.roundBtn} hitSlop={8} accessibilityLabel={t('profile.shareProfile')}>
+                <SendIcon size={18} color="#14161A" />
+              </TouchableOpacity>
+              {isMe ? (
+                <TouchableOpacity activeOpacity={0.7} onPress={() => navigation.navigate('Settings')} style={styles.roundBtn} hitSlop={8} accessibilityLabel={t('settings.title')}>
+                  <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <Path d="M4 7h16M4 12h16M4 17h16" stroke="#14161A" strokeWidth="2" strokeLinecap="round" />
+                  </Svg>
+                </TouchableOpacity>
+              ) : null}
+            </View>
           </View>
 
-          {/* Haftalık tema rozetleri */}
-          {badges.length > 0 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.badgesRow}>
-              {badges.map((b) => (
-                <TouchableOpacity
-                  key={b.weekStart}
-                  activeOpacity={0.85}
-                  disabled={!b.winnerPostId}
-                  onPress={() => b.winnerPostId && navigation.navigate('OutfitDetail', { outfitId: b.winnerPostId })}
-                  style={styles.badgeChip}
-                >
-                  <MedalIcon size={16} />
-                  <Text style={styles.badgeChipText}>{t('themes.badgeWinner', { tag: b.tag })}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
+          <View style={styles.avatarRing}>
+            <View style={styles.avatarInner}>
+              <FotpuImage uri={activeUser?.profilePictureUrl} style={styles.avatarImage} />
+            </View>
+          </View>
+        </LinearGradient>
+
+        <View style={styles.identity}>
+          <Text style={styles.nameText} numberOfLines={1}>
+            {activeUser?.fullName || activeUser?.username || ''}
+          </Text>
+          {activeUser?.username ? <Text style={styles.usernameText}>@{activeUser.username}</Text> : null}
+          {activeUser?.bio ? (
+            <Text style={styles.bioText} numberOfLines={3}>
+              {activeUser.bio}
+            </Text>
           ) : null}
         </View>
 
-        {/* Sekmeler: sadece ikon, altı çizili */}
+        {/* Puan kartı: ortalama puan en önde, altında kaç kişinin puanladığı ve sayılar */}
+        <View style={styles.scoreCard}>
+          {score > 0 ? (
+            <>
+              <View style={styles.scoreMain}>
+                <StarIcon size={26} color="#F4603F" />
+                <Text style={styles.scoreBig}>{score.toFixed(1)}</Text>
+              </View>
+              <Text style={styles.scoreCaption}>
+                {t('profile.scoreTitle')}
+                {ratersCount > 0 ? (
+                  <Text style={styles.scoreCaptionStrong}>
+                    {'  ·  '}
+                    {t('profile.ratersCount', { count: formatCount(ratersCount) })}
+                  </Text>
+                ) : null}
+              </Text>
+            </>
+          ) : (
+            <View style={styles.noScore}>
+              <StarIcon size={18} color="#C9BFFB" />
+              <Text style={styles.noScoreText}>{t('profile.noRatingsYet')}</Text>
+            </View>
+          )}
+
+          <View style={styles.scoreDivider} />
+
+          <View style={styles.statsRow}>
+            <View style={styles.statBox}>
+              <Text style={styles.statNumber}>{formatCount(postCount)}</Text>
+              <Text style={styles.statLabel}>{t('profile.postsStat')}</Text>
+            </View>
+            <View style={styles.statSep} />
+            <TouchableOpacity activeOpacity={0.6} onPress={() => openFollowList('followers')} style={styles.statBox}>
+              <Text style={styles.statNumber}>{formatCount(activeUser?.followersCount ?? 0)}</Text>
+              <Text style={styles.statLabel}>{t('profile.followers')}</Text>
+            </TouchableOpacity>
+            <View style={styles.statSep} />
+            <TouchableOpacity activeOpacity={0.6} onPress={() => openFollowList('following')} style={styles.statBox}>
+              <Text style={styles.statNumber}>{formatCount(activeUser?.followingCount ?? 0)}</Text>
+              <Text style={styles.statLabel}>{t('profile.following')}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Haftalık tema rozetleri */}
+        {badges.length > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.badgesRow}>
+            {badges.map((b) => (
+              <TouchableOpacity
+                key={b.weekStart}
+                activeOpacity={0.85}
+                disabled={!b.winnerPostId}
+                onPress={() => b.winnerPostId && navigation.navigate('OutfitDetail', { outfitId: b.winnerPostId })}
+                style={styles.badgeChip}
+              >
+                <MedalIcon size={16} />
+                <Text style={styles.badgeChipText}>{t('themes.badgeWinner', { tag: b.tag })}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        ) : null}
+
+        {/* Eylem */}
+        <View style={styles.actionsRow}>
+          {isMe ? (
+            <TouchableOpacity activeOpacity={0.75} onPress={() => navigation.navigate('EditProfile')} style={[styles.actionBtn, styles.actionBtnMuted]}>
+              <PencilIcon size={14} color="#14161A" />
+              <Text style={styles.actionBtnMutedText}>{t('profile.editProfile')}</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={handleToggleFollow}
+              disabled={isFollowLoading}
+              style={[styles.actionBtn, isFollowing ? styles.actionBtnMuted : styles.actionBtnPrimary]}
+            >
+              {isFollowLoading ? (
+                <ActivityIndicator size="small" color={isFollowing ? '#14161A' : '#FFFFFF'} />
+              ) : (
+                <Text style={isFollowing ? styles.actionBtnMutedText : styles.actionBtnPrimaryText}>
+                  {isFollowing ? t('common.following') : t('common.follow')}
+                </Text>
+              )}
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Sekmeler: hap şeklinde, yazılı */}
         {isMe ? (
-          <View style={styles.gridTabs}>
+          <View style={styles.segment}>
             {(['posts', 'saved'] as const).map((key) => {
               const active = gridTab === key;
-              const color = active ? '#14161A' : '#A3A7AF';
               return (
                 <TouchableOpacity
                   key={key}
                   activeOpacity={0.8}
                   onPress={() => setGridTab(key)}
-                  style={[styles.gridTabBtn, active && styles.gridTabBtnActive]}
-                  accessibilityLabel={key === 'posts' ? t('profile.postsTab') : t('profile.savedTab')}
+                  style={[styles.segmentBtn, active && styles.segmentBtnActive]}
                 >
-                  {key === 'posts' ? (
-                    <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                      <Path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18" stroke={color} strokeWidth="1.8" strokeLinejoin="round" />
-                    </Svg>
-                  ) : (
-                    <BookmarkIcon size={22} color={color} strokeWidth={1.8} />
-                  )}
+                  <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
+                    {key === 'posts' ? t('profile.postsTab') : t('profile.savedTab')}
+                  </Text>
                 </TouchableOpacity>
               );
             })}
           </View>
         ) : (
-          <View style={styles.gridTabs}>
-            <View style={[styles.gridTabBtn, styles.gridTabBtnActive]}>
-              <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <Path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18" stroke="#14161A" strokeWidth="1.8" strokeLinejoin="round" />
-              </Svg>
-            </View>
-          </View>
+          <Text style={styles.sectionTitle}>{t('profile.postsTab')}</Text>
         )}
         {showSaved ? (
           <View style={styles.savedHintRow}>
@@ -408,14 +416,13 @@ export const ProfileScreen: React.FC = () => {
           </View>
         ) : null}
 
-        {/* 3 sütunlu kare ızgara */}
         {activePosts.length === 0 ? (
           <View style={styles.emptyContainer}>
             <View style={styles.emptyIcon}>
               {showSaved ? (
-                <BookmarkIcon size={30} color="#14161A" strokeWidth={1.6} />
+                <BookmarkIcon size={28} color="#6C4CF5" strokeWidth={1.8} />
               ) : (
-                <CameraIcon size={30} color="#14161A" strokeWidth={1.6} />
+                <CameraIcon size={28} color="#6C4CF5" strokeWidth={1.8} />
               )}
             </View>
             <Text style={styles.emptyTitle}>
@@ -446,7 +453,7 @@ export const ProfileScreen: React.FC = () => {
                   <FotpuImage uri={thumb} placeholderColor={item.placeholderColor} style={styles.gridImage} />
                   {item.isVideo ? (
                     <View style={styles.cellVideo}>
-                      <PlayIcon size={12} />
+                      <PlayIcon size={10} />
                     </View>
                   ) : null}
                   {rated ? (
@@ -471,58 +478,74 @@ const formatCount = (n: number): string => {
   return n.toLocaleString('tr-TR');
 };
 
-const GRID_GAP = 2;
-const CELL = (SCREEN_WIDTH - GRID_GAP * 2) / 3;
+const GRID_PAD = 12;
+const GRID_GAP = 4;
+const CELL = (SCREEN_WIDTH - GRID_PAD * 2 - GRID_GAP * 2) / 3;
+const AVATAR = 112;
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#FFFFFF' },
-  header: {
-    height: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    backgroundColor: '#FFFFFF',
-  },
-  headerTitle: { flex: 1, fontSize: 22, fontWeight: '800', color: '#14161A', letterSpacing: -0.4 },
-  headerTitleWithBack: { fontSize: 18, fontWeight: '700', marginLeft: 4 },
-  iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   scrollContainer: { flex: 1 },
 
-  profileHeader: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 },
-  topRow: { flexDirection: 'row', alignItems: 'center' },
+  hero: { alignItems: 'center', paddingBottom: 4 },
+  topBar: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingTop: 6,
+  },
+  topBarRight: { flexDirection: 'row', gap: 8 },
+  roundBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  roundBtnPlaceholder: { width: 38, height: 38 },
   avatarRing: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
+    width: AVATAR,
+    height: AVATAR,
+    borderRadius: AVATAR / 2,
     padding: 3,
     backgroundColor: '#6C4CF5',
+    marginTop: 4,
   },
-  avatarInner: {
-    flex: 1,
-    borderRadius: 43,
-    padding: 3,
-    backgroundColor: '#FFFFFF',
+  avatarInner: { flex: 1, borderRadius: AVATAR / 2, padding: 3, backgroundColor: '#FFFFFF' },
+  avatarImage: { width: AVATAR - 12, height: AVATAR - 12, borderRadius: (AVATAR - 12) / 2 },
+
+  identity: { alignItems: 'center', paddingHorizontal: 32, marginTop: 12 },
+  nameText: { fontSize: 22, fontWeight: '800', color: '#14161A', letterSpacing: -0.3 },
+  usernameText: { marginTop: 2, fontSize: 14, color: '#6B7280' },
+  bioText: { marginTop: 10, fontSize: 14.5, lineHeight: 20, color: '#3A3F47', textAlign: 'center' },
+
+  scoreCard: {
+    marginHorizontal: 16,
+    marginTop: 18,
+    paddingTop: 16,
+    borderRadius: 20,
+    backgroundColor: '#F7F5FF',
+    borderWidth: 1,
+    borderColor: '#ECE7FF',
+    alignItems: 'center',
   },
-  avatarImage: { width: 80, height: 80, borderRadius: 40 },
-  statsRow: { flex: 1, flexDirection: 'row', justifyContent: 'space-around', marginLeft: 12 },
-  statBox: { alignItems: 'center', minWidth: 64, paddingVertical: 4 },
-  statNumber: { fontSize: 18, fontWeight: '800', color: '#14161A', fontVariant: ['tabular-nums'] },
-  statLabel: { marginTop: 2, fontSize: 13, color: '#5B6069' },
+  scoreMain: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  scoreBig: { fontSize: 44, lineHeight: 50, fontWeight: '800', color: '#14161A', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  scoreCaption: { marginTop: 2, fontSize: 13.5, color: '#6B7280' },
+  scoreCaptionStrong: { color: '#14161A', fontWeight: '700' },
+  noScore: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10 },
+  noScoreText: { fontSize: 14.5, color: '#6B7280', fontWeight: '600' },
+  scoreDivider: { alignSelf: 'stretch', height: 1, backgroundColor: '#ECE7FF', marginTop: 14 },
+  statsRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
+  statBox: { flex: 1, alignItems: 'center' },
+  statSep: { width: 1, height: 26, backgroundColor: '#ECE7FF' },
+  statNumber: { fontSize: 17, fontWeight: '800', color: '#14161A', fontVariant: ['tabular-nums'] },
+  statLabel: { marginTop: 1, fontSize: 12.5, color: '#6B7280' },
 
-  fullNameText: { marginTop: 12, fontSize: 15, fontWeight: '700', color: '#14161A' },
-  scoreRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6, gap: 5 },
-  scoreText: { fontSize: 13.5, color: '#5B6069' },
-  scoreValue: { fontWeight: '700', color: '#14161A' },
-  dot: { width: 3, height: 3, borderRadius: 2, backgroundColor: '#B8BCC4', marginHorizontal: 4 },
-
-  actionsRow: { flexDirection: 'row', gap: 8, marginTop: 14 },
-  actionBtn: { flex: 1, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  actionBtnMuted: { backgroundColor: '#EFEEF5' },
-  actionBtnMutedText: { fontSize: 14, fontWeight: '700', color: '#14161A' },
-  actionBtnPrimary: { backgroundColor: '#6C4CF5' },
-  actionBtnPrimaryText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
-
-  badgesRow: { gap: 8, paddingTop: 14 },
+  badgesRow: { gap: 8, paddingHorizontal: 16, paddingTop: 12 },
   badgeChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -530,28 +553,56 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 32,
     borderRadius: 16,
+    backgroundColor: '#FFF8E6',
     borderWidth: 1,
-    borderColor: '#E7E5EF',
+    borderColor: '#F6E3AE',
   },
-  badgeChipText: { fontSize: 12.5, fontWeight: '600', color: '#14161A' },
+  badgeChipText: { fontSize: 12.5, fontWeight: '700', color: '#7A5A00' },
 
-  gridTabs: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#DCDAE5' },
-  gridTabBtn: {
-    flex: 1,
-    height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderBottomWidth: 1.5,
-    borderBottomColor: 'transparent',
+  actionsRow: { flexDirection: 'row', gap: 8, marginTop: 14, paddingHorizontal: 16 },
+  actionBtn: { flex: 1, height: 42, borderRadius: 21, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
+  actionBtnMuted: { backgroundColor: '#EFEEF5' },
+  actionBtnMutedText: { fontSize: 14.5, fontWeight: '700', color: '#14161A' },
+  actionBtnPrimary: { backgroundColor: '#6C4CF5' },
+  actionBtnPrimaryText: { fontSize: 14.5, fontWeight: '700', color: '#FFFFFF' },
+
+  segment: {
+    flexDirection: 'row',
+    marginHorizontal: 16,
+    marginTop: 22,
+    padding: 4,
+    borderRadius: 14,
+    backgroundColor: '#F3F2F7',
   },
-  gridTabBtnActive: { borderBottomColor: '#14161A' },
-  savedHintRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10 },
+  segmentBtn: { flex: 1, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  segmentBtnActive: {
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#14161A',
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
+  },
+  segmentText: { fontSize: 14, fontWeight: '600', color: '#8A8F98' },
+  segmentTextActive: { color: '#14161A', fontWeight: '700' },
+  sectionTitle: { marginTop: 22, marginHorizontal: 16, fontSize: 17, fontWeight: '800', color: '#14161A' },
+  savedHintRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 10 },
   savedHint: { fontSize: 12, color: '#6B7280' },
 
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP, paddingTop: GRID_GAP },
-  gridCell: { width: CELL, height: CELL * 1.25, backgroundColor: '#EFEEF5' },
-  gridImage: { width: '100%', height: '100%' },
-  cellVideo: { position: 'absolute', top: 8, right: 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP, padding: GRID_PAD, paddingBottom: 32 },
+  gridCell: { width: CELL, height: CELL * 1.25, borderRadius: 12, overflow: 'hidden', backgroundColor: '#EFEEF5' },
+  gridImage: { width: CELL, height: CELL * 1.25 },
+  cellVideo: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: 'rgba(20,22,26,0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cellScore: {
     position: 'absolute',
     left: 6,
@@ -559,25 +610,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 8,
-    backgroundColor: 'rgba(20,22,26,0.55)',
+    paddingHorizontal: 7,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: 'rgba(20,22,26,0.6)',
   },
   cellScoreText: { fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' },
 
-  emptyContainer: { alignItems: 'center', paddingTop: 48, paddingBottom: 64, paddingHorizontal: 32 },
+  emptyContainer: { alignItems: 'center', paddingTop: 40, paddingBottom: 64, paddingHorizontal: 32 },
   emptyIcon: {
     width: 64,
     height: 64,
     borderRadius: 32,
-    borderWidth: 1.5,
-    borderColor: '#14161A',
+    backgroundColor: '#F3EFFF',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
   },
   emptyTitle: { fontSize: 15, color: '#5B6069', textAlign: 'center', lineHeight: 21 },
-  emptyCta: { marginTop: 16, paddingHorizontal: 18, height: 38, borderRadius: 10, backgroundColor: '#6C4CF5', justifyContent: 'center' },
+  emptyCta: { marginTop: 16, paddingHorizontal: 20, height: 40, borderRadius: 20, backgroundColor: '#6C4CF5', justifyContent: 'center' },
   emptyCtaText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
 });
