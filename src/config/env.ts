@@ -1,5 +1,3 @@
-import { Platform } from 'react-native';
-
 // Safe environment configuration that doesn't throw if native module is absent
 let NativeConfig: Record<string, string> = {};
 try {
@@ -9,18 +7,14 @@ try {
   NativeConfig = {};
 }
 
-const getDevApiBaseUrl = () => {
-  const host = Platform.OS === 'android' ? '10.0.2.2' : '127.0.0.1';
-  return `http://${host}:5041`;
-};
+// Geliştirmede backend'e her cihazdan localhost ile ulaşılır: emülatörde ve USB ile bağlı telefonda
+// `adb reverse tcp:5041 tcp:5041` cihazın localhost:5041'ini bilgisayara yönlendirir.
+const getDevApiBaseUrl = () => 'http://localhost:5041';
 
 const resolveBaseUrl = () => {
   const configured = NativeConfig.API_BASE_URL;
   if (!configured || configured.includes('api-dev.fotpu.app')) {
     return __DEV__ ? getDevApiBaseUrl() : 'https://api.fotpu.app';
-  }
-  if (Platform.OS === 'android' && (configured.includes('localhost') || configured.includes('127.0.0.1'))) {
-    return configured.replace('localhost', '10.0.2.2').replace('127.0.0.1', '10.0.2.2');
   }
   return configured;
 };
