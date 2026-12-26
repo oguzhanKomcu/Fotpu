@@ -187,6 +187,8 @@ export interface TranslationSchema {
     badgesTitle: string;
     badgeWinner: string;
     open: string;
+    allEntries: string;
+    allEntriesEmpty: string;
     items: Record<string, { title: string; desc: string }>;
   };
   upload: {

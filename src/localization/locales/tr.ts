@@ -180,6 +180,8 @@ export const tr: TranslationSchema = {
     badgesTitle: 'Rozetler',
     badgeWinner: '#{{tag}} birincisi',
     open: 'Temayı gör',
+    allEntries: 'Tüm katılımlar',
+    allEntriesEmpty: 'Bu hafta henüz katılım yok. İlk sen paylaş!',
     items: {
       window: { title: 'Pencereden', desc: 'Pencerenden ne görünüyor? Manzara, sokak, yağmur… o kareyi paylaş.' },
       sunset: { title: 'Gün batımı', desc: 'Günün en güzel ışığı. Nerede yakaladıysan oradan.' },

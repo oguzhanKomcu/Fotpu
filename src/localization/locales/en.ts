@@ -180,6 +180,8 @@ export const en: TranslationSchema = {
     badgesTitle: 'Badges',
     badgeWinner: '#{{tag}} winner',
     open: 'See theme',
+    allEntries: 'All entries',
+    allEntriesEmpty: 'No entries this week yet. Be the first!',
     items: {
       window: { title: 'Out the window', desc: 'What do you see from your window? Share that view.' },
       sunset: { title: 'Sunset', desc: 'The best light of the day, wherever you caught it.' },
