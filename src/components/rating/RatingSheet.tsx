@@ -183,15 +183,11 @@ export const RatingSheet: React.FC<RatingSheetProps> = ({ visible, post, onSubmi
           </View>
         </View>
 
-        {/* Büyük puan + seviye */}
+        {/* Büyük puan */}
         <View style={styles.scoreBlock}>
           <Animated.Text style={[styles.scoreText, { color: tier.color, transform: [{ scale: scoreScale }] }]}>
             {score.toFixed(1)}
           </Animated.Text>
-          <View style={[styles.tierBadge, { backgroundColor: tier.color + '1A' }]}>
-            <Text style={styles.tierEmoji}>{tier.emoji}</Text>
-            <Text style={[styles.tierLabel, { color: tier.color }]}>{t(tier.labelKey as any)}</Text>
-          </View>
         </View>
 
         {/* Kaydırıcı (0.5 adım) */}
@@ -324,9 +320,6 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 13, color: AppColors.textMuted, marginTop: 2 },
   scoreBlock: { alignItems: 'center', marginTop: 18, marginBottom: 10 },
   scoreText: { fontSize: 64, fontWeight: '900', letterSpacing: -2, fontVariant: ['tabular-nums'] },
-  tierBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
-  tierEmoji: { fontSize: 16 },
-  tierLabel: { fontSize: 14, fontWeight: '800' },
   trackHit: { height: 44, justifyContent: 'center', marginTop: 8 },
   track: { height: 10, borderRadius: 5, backgroundColor: AppColors.surfaceMuted, overflow: 'visible' },
   trackFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 5 },
