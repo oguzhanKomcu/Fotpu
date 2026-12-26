@@ -16,7 +16,12 @@ import { ImageViewerModal } from '../common/ImageViewerModal';
 import { useTranslation } from '@/store/languageStore';
 import { useAuthStore } from '@/store/authStore';
 import Svg, { Path } from 'react-native-svg';
-import { StarIcon, PencilIcon } from '@/components/common/Icons';
+import { StarIcon, PencilIcon, CheckIcon } from '@/components/common/Icons';
+// Çekirdekteki pano modülü (react-native'in Clipboard getter'ı kullanımdan kalkma uyarısı basar; doğrudan modülü alıyoruz)
+import RNClipboard, { type ClipboardStatic } from 'react-native/Libraries/Components/Clipboard/Clipboard';
+import { PostOptionsSheet } from './PostOptionsSheet';
+import { useOutfitStore } from '@/store/outfitStore';
+import { alertService } from '@/store/alertStore';
 
 interface OutfitCardProps {
   outfit: ExtendedPostDto;
@@ -32,6 +37,8 @@ interface OutfitCardProps {
   onImagePress?: (imageUrl: string) => void;
   /** Kart ekranda görünür mü (video otomatik oynatma) */
   isActive?: boolean;
+  /** Gönderi silindikten sonra (ör. detay ekranında geri dönmek için) */
+  onDeleted?: (id: string) => void;
 }
 
 export const OutfitCard = memo<OutfitCardProps>(({
@@ -46,6 +53,7 @@ export const OutfitCard = memo<OutfitCardProps>(({
   onFollowPress,
   onImagePress,
   isActive = false,
+  onDeleted,
 }) => {
   const { t } = useTranslation();
   const currentUser = useAuthStore((s) => s.user);
@@ -55,6 +63,10 @@ export const OutfitCard = memo<OutfitCardProps>(({
     MOCK_CURRENT_USER.avatarUrl;
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastIcon, setToastIcon] = useState<'bookmark' | 'check'>('bookmark');
+  const [isOptionsOpen, setIsOptionsOpen] = useState(false);
+  const deletePost = useOutfitStore((s) => s.deletePost);
+  const updatePostDescription = useOutfitStore((s) => s.updatePostDescription);
   const toastOpacity = useRef(new Animated.Value(0)).current;
   const toastTranslateY = useRef(new Animated.Value(8)).current;
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -62,56 +74,102 @@ export const OutfitCard = memo<OutfitCardProps>(({
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `Check out ${outfit.username || 'this stylist'}'s look on Fotpu: https://fotpu.app/outfit/${outfit.id}`,
+        message: `Check out ${outfit.username || 'this stylist'}'s look on Fotpu: ${postLink}`,
       });
     } catch (error) {
       console.error('Share error:', error);
     }
   };
 
-  const handleSavePress = () => {
-    const willBeSaved = !outfit.isSaved;
-    onSavePress?.(outfit.id);
+  const postLink = `https://fotpu.app/outfit/${outfit.id}`;
 
-    if (willBeSaved) {
-      setToastMessage(t('common.savedSuccess'));
+  const showToast = (message: string, icon: 'bookmark' | 'check') => {
+    setToastMessage(message);
+    setToastIcon(icon);
 
-      if (toastTimeoutRef.current) {
-        clearTimeout(toastTimeoutRef.current);
-      }
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
 
-      toastOpacity.setValue(0);
-      toastTranslateY.setValue(8);
+    toastOpacity.setValue(0);
+    toastTranslateY.setValue(8);
 
+    Animated.parallel([
+      Animated.timing(toastOpacity, {
+        toValue: 1,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+      Animated.timing(toastTranslateY, {
+        toValue: 0,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    toastTimeoutRef.current = setTimeout(() => {
       Animated.parallel([
         Animated.timing(toastOpacity, {
-          toValue: 1,
-          duration: 180,
+          toValue: 0,
+          duration: 220,
           useNativeDriver: true,
         }),
         Animated.timing(toastTranslateY, {
-          toValue: 0,
-          duration: 180,
+          toValue: -6,
+          duration: 220,
           useNativeDriver: true,
         }),
-      ]).start();
+      ]).start(() => {
+        setToastMessage(null);
+      });
+    }, 1500);
+  };
 
-      toastTimeoutRef.current = setTimeout(() => {
-        Animated.parallel([
-          Animated.timing(toastOpacity, {
-            toValue: 0,
-            duration: 220,
-            useNativeDriver: true,
-          }),
-          Animated.timing(toastTranslateY, {
-            toValue: -6,
-            duration: 220,
-            useNativeDriver: true,
-          }),
-        ]).start(() => {
-          setToastMessage(null);
-        });
-      }, 1500);
+  const handleSavePress = () => {
+    const willBeSaved = !outfit.isSaved;
+    onSavePress?.(outfit.id);
+    if (willBeSaved) {
+      showToast(t('common.savedSuccess'), 'bookmark');
+    }
+  };
+
+  const handleOption = (option: 'delete' | 'copyLink' | 'share') => {
+    setIsOptionsOpen(false);
+    if (option === 'copyLink') {
+      (RNClipboard as unknown as ClipboardStatic).setString(postLink);
+      showToast(t('postOptions.linkCopied'), 'check');
+      return;
+    }
+    if (option === 'share') {
+      // Menü kapanma animasyonu bitsin, paylaşım penceresi üstüne açılsın
+      setTimeout(handleShare, 250);
+      return;
+    }
+    setTimeout(() => {
+      alertService.confirm({
+        type: 'error',
+        title: t('postOptions.deleteConfirmTitle'),
+        message: t('postOptions.deleteConfirmMessage'),
+        confirmText: t('postOptions.deleteConfirmButton'),
+        cancelText: t('common.cancel'),
+        onConfirm: async () => {
+          try {
+            await deletePost(outfit.id);
+            onDeleted?.(outfit.id);
+          } catch {
+            alertService.error(t('postOptions.deleteError'));
+          }
+        },
+      });
+    }, 250);
+  };
+
+  const handleSaveDescription = async (description: string) => {
+    try {
+      await updatePostDescription(outfit.id, description);
+    } catch (error) {
+      alertService.error(t('postOptions.updateError'));
+      throw error;
     }
   };
 
@@ -166,7 +224,7 @@ export const OutfitCard = memo<OutfitCardProps>(({
             </TouchableOpacity>
           )}
 
-          <TouchableOpacity activeOpacity={0.6} style={styles.moreBtn}>
+          <TouchableOpacity activeOpacity={0.6} style={styles.moreBtn} hitSlop={10} onPress={() => setIsOptionsOpen(true)}>
             <Text style={styles.moreDots}>•••</Text>
           </TouchableOpacity>
         </View>
@@ -210,15 +268,19 @@ export const OutfitCard = memo<OutfitCardProps>(({
             ]}
           >
             <View style={styles.toastPill}>
-              <Svg width="16" height="16" viewBox="0 0 24 24" fill="#FFFFFF">
-                <Path
-                  d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
-                  stroke="#FFFFFF"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </Svg>
+              {toastIcon === 'check' ? (
+                <CheckIcon size={16} color="#FFFFFF" />
+              ) : (
+                <Svg width="16" height="16" viewBox="0 0 24 24" fill="#FFFFFF">
+                  <Path
+                    d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
+                    stroke="#FFFFFF"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </Svg>
+              )}
               <Text style={styles.toastText}>{toastMessage}</Text>
             </View>
           </Animated.View>
@@ -394,6 +456,15 @@ export const OutfitCard = memo<OutfitCardProps>(({
         visible={isImageViewerOpen}
         imageUrl={outfit.mediaUrl || outfit.thumbnailUrl || ''}
         onClose={() => setIsImageViewerOpen(false)}
+      />
+
+      <PostOptionsSheet
+        visible={isOptionsOpen}
+        isOwnPost={isOwnPost}
+        description={outfit.description}
+        onClose={() => setIsOptionsOpen(false)}
+        onSelect={handleOption}
+        onSaveDescription={handleSaveDescription}
       />
     </View>
   );

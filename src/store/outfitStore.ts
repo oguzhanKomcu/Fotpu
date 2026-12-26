@@ -70,6 +70,10 @@ interface OutfitState {
     signal?: AbortSignal
   ) => Promise<void>;
   removeRating: (postId: string) => Promise<void>;
+  /** Gönderiyi siler ve tüm listelerden (akış, keşfet, kaydedilenler, profil) çıkarır. Hata olursa fırlatır. */
+  deletePost: (postId: string) => Promise<void>;
+  /** Açıklamayı günceller (etiketler açıklamadaki #'lerden sunucuda yeniden çıkarılır). Hata olursa fırlatır. */
+  updatePostDescription: (postId: string, description: string) => Promise<void>;
   reset: () => void;
 }
 
@@ -1030,6 +1034,33 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
         console.log('[OutfitStore] Yorum beğenisi kaydedilemedi:', err?.message);
       }
     }
+  },
+
+  deletePost: async (postId: string) => {
+    await postService.deletePost(postId);
+    set((state) => ({
+      feedItems: state.feedItems.filter((p) => p.id !== postId),
+      discoverIds: state.discoverIds.filter((id) => id !== postId),
+      discoverTotal: state.discoverIds.includes(postId) ? Math.max(0, state.discoverTotal - 1) : state.discoverTotal,
+      savedItems: state.savedItems.filter((p) => p.id !== postId),
+    }));
+    const userPosts = useUserStore.getState().userPosts;
+    if (userPosts?.some((p) => p.id === postId)) {
+      useUserStore.setState({ userPosts: userPosts.filter((p) => p.id !== postId) });
+    }
+  },
+
+  updatePostDescription: async (postId: string, description: string) => {
+    await postService.updatePost(postId, { description });
+    patchPostEverywhere(set, postId, (p) => ({ ...p, description }));
+    set((state) => ({
+      savedItems: state.savedItems.map((p) => (p.id === postId ? { ...p, description } : p)),
+    }));
+    // Etiketler sunucuda açıklamadan yeniden çıkarılır: güncel halini çek
+    postService
+      .getPost(postId)
+      .then((dto) => patchPostEverywhere(set, postId, (p) => mapPostDto(dto, p)))
+      .catch(() => undefined);
   },
 
   createOutfitPost: async (postData, onProgress, signal) => {

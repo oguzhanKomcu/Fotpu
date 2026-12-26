@@ -89,6 +89,7 @@ export const OutfitDetailScreen: React.FC = () => {
               setCommentsOpen(true);
             }}
             onUserPress={(userId, username) => navigation.navigate('UserProfile', { userId, username })}
+            onDeleted={() => navigation.goBack()}
           />
         </ScrollView>
       ) : error ? (

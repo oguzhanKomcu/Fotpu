@@ -309,6 +309,23 @@ export interface TranslationSchema {
     logoutConfirmTitle: string;
     logoutConfirmMessage: string;
   };
+  postOptions: {
+    edit: string;
+    editTitle: string;
+    descriptionPlaceholder: string;
+    save: string;
+    copyLink: string;
+    linkCopied: string;
+    share: string;
+    delete: string;
+    deleteConfirmTitle: string;
+    deleteConfirmMessage: string;
+    deleteConfirmButton: string;
+    deleted: string;
+    updated: string;
+    deleteError: string;
+    updateError: string;
+  };
 }
 
 export type NestedKeyOf<ObjectType extends object> = {
