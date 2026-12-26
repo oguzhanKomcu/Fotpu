@@ -1,20 +1,19 @@
 /**
- * Fotpu unisex paleti — "Mürekkep · Adaçayı · Kehribar"
+ * Fotpu paleti — "Canlı mor · Mercan"
  *
- * Hedef: hem kadın hem erkek kullanıcıya eşit hitap eden, modayı öne çıkaran sade bir arayüz.
- * - Nötr, sıcak kırık beyaz zemin ve mürekkep siyahı metin: kombin fotoğrafları rol çalmadan öne çıkar.
- * - Ana renk derin adaçayı yeşili (teal): cinsiyet çağrışımı taşımayan, modern ve sakin.
- * - Vurgu kehribar: puan/yıldız ve öne çıkan anlar için sıcak bir kontrast.
- * Pembe/lila pastel tonlar (tek cinsiyete kayan algı) kaldırıldı.
+ * Hedef: genç, yaratıcı ve cinsiyet çağrışımı taşımayan bir arayüz; fotoğraflar rol çalınmadan öne çıkar.
+ * - Zemin hafif soğuk kırık beyaz, metin mürekkep siyahı (60-30-10: renk sadece vurgularda).
+ * - Ana renk canlı mor: buton, seçili sekme, logo. Beyaz yazıyla kontrast 5.3:1 (WCAG AA).
+ * - Vurgu mercan: puan/yıldız ve öne çıkan anlar. Beyaz üstünde 3.2:1 — ikon ve büyük yazı için.
  */
 export const AppColors = {
-  primary: '#0F8B7E',
-  primaryDark: '#0B6B61',
-  primaryLight: '#3FA99B',
-  primarySoft: '#E3F2EF',
+  primary: '#6C4CF5',
+  primaryDark: '#5236D6',
+  primaryLight: '#8F75FF',
+  primarySoft: '#EFEBFF',
 
-  accent: '#E8A33D',
-  accentSoft: '#FBF0DC',
+  accent: '#F4603F',
+  accentSoft: '#FFEDE7',
 
   ink: '#14161A',
   inkSoft: '#3A3F47',
@@ -22,10 +21,10 @@ export const AppColors = {
   textSubtle: '#9AA0A6',
   onPrimary: '#FFFFFF',
 
-  background: '#F7F6F3',
+  background: '#F7F7FB',
   surface: '#FFFFFF',
-  surfaceMuted: '#EFEDE8',
-  border: '#E6E3DD',
+  surfaceMuted: '#EFEEF5',
+  border: '#E7E5EF',
 
   danger: '#D64545',
   success: '#1F9D6B',

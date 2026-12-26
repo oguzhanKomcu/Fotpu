@@ -94,7 +94,8 @@ export const SettingsScreen: React.FC = () => {
             <Switch
               value={isPushEnabled}
               onValueChange={setIsPushEnabled}
-              trackColor={{ false: '#D1D5DB', true: '#0F8B7E' }}
+              trackColor={{ false: '#D1D5DB', true: '#6C4CF5' }}
+              thumbColor="#FFFFFF"
             />
           </View>
 
@@ -107,7 +108,8 @@ export const SettingsScreen: React.FC = () => {
             <Switch
               value={isDarkMode}
               onValueChange={setIsDarkMode}
-              trackColor={{ false: '#D1D5DB', true: '#0F8B7E' }}
+              trackColor={{ false: '#D1D5DB', true: '#6C4CF5' }}
+              thumbColor="#FFFFFF"
             />
           </View>
         </View>
@@ -167,7 +169,7 @@ export const SettingsScreen: React.FC = () => {
                         <Text style={styles.modalLangSub}>{lang.name}</Text>
                       </View>
                     </View>
-                    {isSelected && <CheckIcon size={18} color="#0F8B7E" />}
+                    {isSelected && <CheckIcon size={18} color="#6C4CF5" />}
                   </TouchableOpacity>
                 );
               })}
@@ -222,7 +224,7 @@ const styles = StyleSheet.create({
   },
   scrollContainer: {
     flex: 1,
-    backgroundColor: '#F7F6F3',
+    backgroundColor: '#F7F7FB',
   },
   scrollContent: {
     paddingHorizontal: 16,
@@ -274,7 +276,7 @@ const styles = StyleSheet.create({
   langBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#E3F2EF',
+    backgroundColor: '#EFEBFF',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
@@ -286,7 +288,7 @@ const styles = StyleSheet.create({
   langText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#0F8B7E',
+    color: '#6C4CF5',
   },
   menuRow: {
     paddingVertical: 14,
@@ -355,8 +357,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F9FAFB',
   },
   langOptionSelected: {
-    borderColor: '#0F8B7E',
-    backgroundColor: '#E3F2EF',
+    borderColor: '#6C4CF5',
+    backgroundColor: '#EFEBFF',
   },
   langLeft: {
     flexDirection: 'row',
@@ -378,7 +380,7 @@ const styles = StyleSheet.create({
   checkIcon: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#0F8B7E',
+    color: '#6C4CF5',
   },
   cancelBtn: {
     paddingVertical: 12,

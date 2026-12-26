@@ -8,6 +8,7 @@ import {
   StatusBar,
   RefreshControl,
   ActivityIndicator,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
@@ -18,12 +19,17 @@ import { useAuthStore } from '@/store/authStore';
 import { postService } from '@/services/api/postService';
 import { FotpuImage } from '@/components/common/FotpuImage';
 import { LeaderboardEntryDto, WeeklyThemeDto } from '@/types/post';
+import { mapPostDto } from '@/store/outfitStore';
+import { ExtendedPostDto } from '@/services/mock/testData';
+import { THEME_ENTRIES_PAGE_SIZE } from './ThemeFeedScreen';
 import { AppColors } from '@/theme/colors';
 import { themeTitle, themeDesc } from '@/utils/themes';
 import { formatRemaining } from '@/utils/countdown';
-import { ChevronLeftIcon, ClockIcon, HashIcon, MedalIcon, StarIcon, CheckIcon } from '@/components/common/Icons';
+import { ChevronLeftIcon, ClockIcon, HashIcon, MedalIcon, StarIcon, CheckIcon, PlayIcon } from '@/components/common/Icons';
 
 const MEDAL = ['#E9B93C', '#A8B0BA', '#C98A55'];
+const GRID_GAP = 4;
+const CELL = (Dimensions.get('window').width - 32 - GRID_GAP * 2) / 3;
 
 /**
  * Haftalık tema sayfası: tema, katılım, bu haftanın sıralaması ve geçen haftanın kazananı.
@@ -40,6 +46,7 @@ export const WeeklyThemeScreen: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const [entries, setEntries] = useState<ExtendedPostDto[]>([]);
   const requestRef = useRef(0);
 
   const load = useCallback(async (mode: 'initial' | 'refresh' = 'initial') => {
@@ -49,6 +56,13 @@ export const WeeklyThemeScreen: React.FC = () => {
     try {
       const res = await postService.getCurrentTheme();
       if (id === requestRef.current) setTheme(res);
+      // Tüm katılımlar (puansızlar dahil, en yeni önce): sıralamaya giremeyen yeni gönderiler de görünsün ve puan alabilsin
+      try {
+        const feed = await postService.getFeed(1, THEME_ENTRIES_PAGE_SIZE, { tag: res.tag, since: res.weekStart });
+        if (id === requestRef.current) setEntries((feed.value?.items ?? []).map((dto) => mapPostDto(dto)));
+      } catch {
+        // Sıralama yine gösterilir
+      }
     } catch {
       if (id === requestRef.current) setError(true);
     } finally {
@@ -79,6 +93,9 @@ export const WeeklyThemeScreen: React.FC = () => {
       outfitId: e.post.id,
       initialOutfit: { ...(e.post as any), userRating: e.post.myRating ?? undefined },
     });
+
+  const openEntry = (postId: string) =>
+    theme && navigation.navigate('ThemeFeed', { tag: theme.tag, since: theme.weekStart, initialPostId: postId });
 
   const join = () => theme && navigation.navigate('UploadOutfit', { initialTag: theme.tag });
   const last = theme?.lastWeek;
@@ -129,9 +146,19 @@ export const WeeklyThemeScreen: React.FC = () => {
                 <Text style={styles.joinedText}>{t('themes.joined', { count: theme.myEntryCount })}</Text>
               </View>
             ) : null}
-            <TouchableOpacity activeOpacity={0.9} onPress={join} style={styles.joinBtn}>
-              <Text style={styles.joinBtnText}>{t('themes.join')}</Text>
-            </TouchableOpacity>
+            <View style={styles.heroActions}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => navigation.navigate('ThemeFeed', { tag: theme.tag, since: theme.weekStart })}
+                disabled={entries.length === 0}
+                style={[styles.entriesBtn, entries.length === 0 && styles.entriesBtnDisabled]}
+              >
+                <Text style={styles.entriesBtnText}>{t('themes.seeEntries')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity activeOpacity={0.9} onPress={join} style={[styles.joinBtn, styles.heroActionBtn]}>
+                <Text style={styles.joinBtnText}>{t('themes.join')}</Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           {/* Geçen haftanın kazananı */}
@@ -205,6 +232,41 @@ export const WeeklyThemeScreen: React.FC = () => {
             })
           )}
 
+          {/* Tüm katılımlar: dokununca akış gibi açılır */}
+          <Text style={styles.sectionTitle}>
+            {t('themes.allEntries')}
+            {entries.length > 0 ? <Text style={styles.sectionCount}>  {entries.length}</Text> : null}
+          </Text>
+          {entries.length === 0 ? (
+            <Text style={styles.emptyHint}>{t('themes.allEntriesEmpty')}</Text>
+          ) : (
+            <View style={styles.grid}>
+              {entries.map((p) => {
+                const rated = (p.totalVotes ?? 0) > 0;
+                return (
+                  <TouchableOpacity key={p.id} activeOpacity={0.85} onPress={() => openEntry(p.id)} style={styles.cell}>
+                    <FotpuImage
+                      uri={p.isVideo ? p.thumbnailUrl : p.thumbnailUrl || p.mediaUrl}
+                      placeholderColor={p.placeholderColor}
+                      style={styles.cellImage}
+                    />
+                    {p.isVideo ? (
+                      <View style={styles.cellVideo}>
+                        <PlayIcon size={10} />
+                      </View>
+                    ) : null}
+                    {rated ? (
+                      <View style={styles.cellScore}>
+                        <StarIcon size={10} color="#FFFFFF" />
+                        <Text style={styles.cellScoreText}>{(p.averageRating || 0).toFixed(1)}</Text>
+                      </View>
+                    ) : null}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
+
           <Text style={styles.footnote}>{t('themes.howItWorks', { tag: theme.tag, min: theme.minVotes })}</Text>
         </ScrollView>
       ) : null}
@@ -230,6 +292,19 @@ const styles = StyleSheet.create({
   metaText: { color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: '600' },
   joined: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
   joinedText: { color: '#7BE0C3', fontSize: 13, fontWeight: '700' },
+  heroActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  heroActionBtn: { flex: 1, marginTop: 0 },
+  entriesBtn: {
+    flex: 1,
+    borderRadius: 14,
+    paddingVertical: 13,
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
+  },
+  entriesBtnDisabled: { opacity: 0.45 },
+  entriesBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
   joinBtn: { marginTop: 14, backgroundColor: '#FFFFFF', borderRadius: 14, paddingVertical: 13, alignItems: 'center' },
   joinBtnText: { color: '#15181D', fontSize: 15, fontWeight: '800' },
 
@@ -256,6 +331,34 @@ const styles = StyleSheet.create({
 
   sectionTitle: { fontSize: 17, fontWeight: '800', color: AppColors.ink, marginTop: 20, marginBottom: 10 },
   emptyHint: { fontSize: 13, color: AppColors.textMuted, lineHeight: 19 },
+  sectionCount: { fontSize: 15, fontWeight: '700', color: AppColors.textMuted },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
+  cell: { width: CELL, height: CELL * 1.25, borderRadius: 12, overflow: 'hidden', backgroundColor: '#EFEEF5' },
+  cellImage: { width: CELL, height: CELL * 1.25 },
+  cellVideo: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: 'rgba(20,22,26,0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cellScore: {
+    position: 'absolute',
+    left: 6,
+    bottom: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 7,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: 'rgba(20,22,26,0.6)',
+  },
+  cellScoreText: { fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' },
   scoreLine: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
 
   row: {

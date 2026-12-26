@@ -86,6 +86,8 @@ export interface FeedFilters {
   userId?: string;
   /** Hashtag akışı ("kombin"; # olmadan) */
   tag?: string;
+  /** Sadece bu andan (ISO) sonra paylaşılanlar */
+  since?: string;
 }
 
 /** GET /api/Posts/hashtags satırı */

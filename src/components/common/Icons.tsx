@@ -142,3 +142,25 @@ export const ChevronLeftIcon: React.FC<IconProps> = ({ size = 24, color = AppCol
     <Path d="M15 5l-7 7 7 7" {...line(color, strokeWidth)} />
   </Svg>
 );
+
+export const TrashIcon: React.FC<IconProps> = ({ size = 20, color = AppColors.ink, strokeWidth = 2 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M3 6h18" {...line(color, strokeWidth)} />
+    <Path d="M8 6V4h8v2" {...line(color, strokeWidth)} />
+    <Path d="M6 6l1 14h10l1-14" {...line(color, strokeWidth)} />
+    <Path d="M10 11v5M14 11v5" {...line(color, strokeWidth)} />
+  </Svg>
+);
+
+export const LinkIcon: React.FC<IconProps> = ({ size = 20, color = AppColors.ink, strokeWidth = 2 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" {...line(color, strokeWidth)} />
+    <Path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" {...line(color, strokeWidth)} />
+  </Svg>
+);
+
+export const SendIcon: React.FC<IconProps> = ({ size = 20, color = AppColors.ink, strokeWidth = 2 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" {...line(color, strokeWidth)} />
+  </Svg>
+);

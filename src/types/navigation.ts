@@ -37,6 +37,8 @@ export type RootStackParamList = {
   /** initialTag: haftalık temaya katılırken etiket hazır gelir */
   UploadOutfit: { initialTag?: string } | undefined;
   WeeklyTheme: undefined;
+  /** Haftalık temanın katılımları akış görünümünde */
+  ThemeFeed: { tag: string; since: string; initialPostId?: string };
   OutfitDetail: { outfitId: string; initialOutfit?: Outfit };
   CommentsModal: { outfitId: string };
   UserProfile: { userId: string; username?: string };

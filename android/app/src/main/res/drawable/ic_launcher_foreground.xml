@@ -3,7 +3,7 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#0F8B7E" android:pathData="M32,54 a22,22 0 1,0 44,0 a22,22 0 1,0 -44,0" />
-    <path android:fillColor="#3FA99B" android:pathData="M47.03,47.77 a13.2,13.2 0 1,0 26.4,0 a13.2,13.2 0 1,0 -26.4,0" />
-    <path android:fillColor="#E8A33D" android:pathData="M59.57,42.56 a5.87,5.87 0 1,0 11.74,0 a5.87,5.87 0 1,0 -11.74,0" />
+    <path android:fillColor="#6C4CF5" android:pathData="M32,54 a22,22 0 1,0 44,0 a22,22 0 1,0 -44,0" />
+    <path android:fillColor="#8F75FF" android:pathData="M47.03,47.77 a13.2,13.2 0 1,0 26.4,0 a13.2,13.2 0 1,0 -26.4,0" />
+    <path android:fillColor="#F4603F" android:pathData="M59.57,42.56 a5.87,5.87 0 1,0 11.74,0 a5.87,5.87 0 1,0 -11.74,0" />
 </vector>

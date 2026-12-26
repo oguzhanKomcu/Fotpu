@@ -57,7 +57,11 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
       setUsernameError(t('auth.errors.usernameRequired'));
       isValid = false;
     } else if (username.trim().length < 3) {
-      setUsernameError('Kullanıcı adı en az 3 karakter olmalıdır.');
+      setUsernameError(t('auth.errors.usernameTooShort'));
+      isValid = false;
+    } else if (!/^[a-zA-Z0-9_]+$/.test(username.trim())) {
+      // Backend kuralıyla aynı (RegisterUserCommand): sadece İngilizce harf, rakam ve _
+      setUsernameError(t('auth.errors.usernameInvalidChars'));
       isValid = false;
     }
 
@@ -112,7 +116,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <LinearGradient
-      colors={['#F1E4D3', '#E3F2EF']}
+      colors={['#F1E4D3', '#EFEBFF']}
       start={{ x: 0.5, y: 0 }}
       end={{ x: 0.5, y: 1 }}
       style={styles.gradientContainer}
@@ -281,7 +285,7 @@ const styles = StyleSheet.create({
   loginLink: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#E8A33D',
+    color: '#F4603F',
     textDecorationLine: 'underline',
   },
 });

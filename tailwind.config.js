@@ -11,16 +11,16 @@ module.exports = {
       colors: {
         // Stitch Brand Colors
         primary: {
-          DEFAULT: "#0F8B7E", // AI / Brand Violet
-          coral: "#E8A33D",   // Splash & Accent Coral
-          50: "#E3F2EF",
-          100: "#E3F2EF",
+          DEFAULT: "#6C4CF5", // AI / Brand Violet
+          coral: "#F4603F",   // Splash & Accent Coral
+          50: "#EFEBFF",
+          100: "#EFEBFF",
           200: "#CFE7E2",
           300: "#9FD3CA",
-          400: "#3FA99B",
-          500: "#0F8B7E",
-          600: "#0B6B61",
-          700: "#0B6B61",
+          400: "#8F75FF",
+          500: "#6C4CF5",
+          600: "#5236D6",
+          700: "#5236D6",
         },
         // Backgrounds (Light & Dark)
         background: {
@@ -34,7 +34,7 @@ module.exports = {
         pastel: {
           cream: "#FFFDD0",
           peach: "#F1E4D3",
-          lavender: "#E3F2EF",
+          lavender: "#EFEBFF",
           pink: "#F3E9DC",
           mint: "#CFFDE1",
           sky: "#DDF3FF",
@@ -50,8 +50,8 @@ module.exports = {
         },
         // Rating & Accent Stars
         rating: {
-          star: "#E8A33D",
-          gold: "#E8A33D",
+          star: "#F4603F",
+          gold: "#F4603F",
           heart: "#EF4444",
         }
       },

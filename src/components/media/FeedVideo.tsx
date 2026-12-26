@@ -4,6 +4,7 @@ import Video from 'react-native-video';
 import { FotpuImage, normalizeImageUri } from '../common/FotpuImage';
 import { formatDuration } from '@/services/media/mediaRules';
 import { PlayIcon, VolumeIcon } from '../common/Icons';
+import { FullscreenVideo } from './FullscreenVideo';
 
 interface FeedVideoProps {
   uri: string;
@@ -19,13 +20,14 @@ interface FeedVideoProps {
  * - Sunucu MP4'ü "faststart" ile kaydettiği için ilk kare dosyanın tamamı inmeden başlar.
  * - Kapak görseli anında gösterilir, video hazır olunca üstüne geçer (siyah ekran yok).
  * - Küçük tampon ayarları: hızlı başlama için 1.5 sn tampon yeterli.
- * - Varsayılan sessiz; dokununca ses açılır/kapanır (Instagram/TikTok davranışı).
+ * - Varsayılan sessiz; ses düğmesi sesi açar/kapatır, videoya dokunmak tam ekran açar.
  */
 export const FeedVideo = memo<FeedVideoProps>(({ uri, posterUri, placeholderColor, durationSeconds, isActive }) => {
   const [muted, setMuted] = useState(true);
   const [ready, setReady] = useState(false);
   const [buffering, setBuffering] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
   const source = normalizeImageUri(uri);
 
   return (
@@ -42,7 +44,7 @@ export const FeedVideo = memo<FeedVideoProps>(({ uri, posterUri, placeholderColo
           resizeMode="cover"
           repeat
           muted={muted}
-          paused={!isActive}
+          paused={!isActive || fullscreen}
           playInBackground={false}
           playWhenInactive={false}
           ignoreSilentSwitch="obey"
@@ -58,7 +60,7 @@ export const FeedVideo = memo<FeedVideoProps>(({ uri, posterUri, placeholderColo
         />
       ) : null}
 
-      <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={() => setMuted((m) => !m)} />
+      <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={() => setFullscreen(true)} />
 
       {isActive && buffering ? (
         <View style={styles.center} pointerEvents="none">
@@ -66,17 +68,19 @@ export const FeedVideo = memo<FeedVideoProps>(({ uri, posterUri, placeholderColo
         </View>
       ) : null}
 
-      <View style={styles.badges} pointerEvents="none">
+      <View style={styles.badges} pointerEvents="box-none">
         {durationSeconds ? (
-          <View style={styles.badge}>
+          <View style={styles.badge} pointerEvents="none">
             <PlayIcon size={10} />
             <Text style={styles.badgeText}>{formatDuration(durationSeconds)}</Text>
           </View>
         ) : null}
-        <View style={styles.badge}>
+        <TouchableOpacity activeOpacity={0.7} hitSlop={10} onPress={() => setMuted((m) => !m)} style={styles.badge}>
           <VolumeIcon size={14} muted={muted} />
-        </View>
+        </TouchableOpacity>
       </View>
+
+      {source ? <FullscreenVideo visible={fullscreen} uri={source} onClose={() => setFullscreen(false)} /> : null}
     </View>
   );
 });

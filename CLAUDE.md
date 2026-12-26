@@ -38,9 +38,9 @@ adb -s emulator-5554 reverse tcp:5041 tcp:5041   # backend
 npm run android
 ```
 
-- Emülatör AVD: `Trivia_Pixel8` (= `emulator-5554`). Bağlı fiziksel telefona **dokunma**; adb komutlarında hep `-s emulator-5554`.
+- Emülatör AVD: `Trivia_Pixel8` (= `emulator-5554`). Fiziksel telefon da bağlı olabilir: adb komutlarında cihazı hep `-s <seri>` ile seç; telefona sadece istenirse kur.
 - Git Bash'te `/sdcard/...` yolları için `MSYS_NO_PATHCONV=1`.
-- Backend `http://localhost:5041` üzerinde çalışmalı (emülatörden medya `10.0.2.2:5041`).
+- Backend `http://localhost:5041` üzerinde çalışmalı; uygulama ona `localhost:5041` ile ulaşır, bu yüzden her cihazda (emülatör ya da USB telefon) `adb reverse tcp:5041 tcp:5041` gerekir. Backend'i `Media__PublicBaseUrl=http://localhost:5041` ile başlat.
 
 ## Doğrulama
 

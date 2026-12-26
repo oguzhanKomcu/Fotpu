@@ -8,6 +8,7 @@ import { UploadOutfitScreen } from '@/screens/upload/UploadOutfitScreen';
 import { DiscoverScreen } from '@/screens/discover/DiscoverScreen';
 import { ProfileScreen } from '@/screens/profile/ProfileScreen';
 import { WeeklyThemeScreen } from '@/screens/leaderboard/WeeklyThemeScreen';
+import { ThemeFeedScreen } from '@/screens/leaderboard/ThemeFeedScreen';
 import { OutfitDetailScreen } from '@/screens/post/OutfitDetailScreen';
 import { useAuthStore } from '@/store/authStore';
 import { linking } from './linking';
@@ -43,6 +44,11 @@ export const RootNavigator: React.FC = () => {
             <Stack.Screen
               name="WeeklyTheme"
               component={WeeklyThemeScreen}
+              options={{ animation: 'slide_from_right' }}
+            />
+            <Stack.Screen
+              name="ThemeFeed"
+              component={ThemeFeedScreen}
               options={{ animation: 'slide_from_right' }}
             />
             <Stack.Screen

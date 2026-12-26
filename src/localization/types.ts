@@ -54,6 +54,8 @@ export interface TranslationSchema {
     appTagline: string;
     continueWithGoogle: string;
     continueWithApple: string;
+    googleNotConfigured: string;
+    googlePlayServicesMissing: string;
     signInWithEmail: string;
     signUpWithEmail: string;
     login: string;
@@ -81,6 +83,8 @@ export interface TranslationSchema {
       fillRequiredFields: string;
       fullNameRequired: string;
       usernameRequired: string;
+      usernameTooShort: string;
+      usernameInvalidChars: string;
       emailRequired: string;
       invalidEmail: string;
       passwordRequired: string;
@@ -105,8 +109,6 @@ export interface TranslationSchema {
     summer: string;
     autumn: string;
     winter: string;
-    aiGeneratedLooks: string;
-    trendyStyle: string;
   };
   discover: {
     tagsTitle: string;
@@ -185,6 +187,9 @@ export interface TranslationSchema {
     badgesTitle: string;
     badgeWinner: string;
     open: string;
+    allEntries: string;
+    seeEntries: string;
+    allEntriesEmpty: string;
     items: Record<string, { title: string; desc: string }>;
   };
   upload: {
@@ -279,13 +284,39 @@ export interface TranslationSchema {
     savedPrivateHint: string;
     noSavedYet: string;
     title: string;
-    totalStyleScore: string;
     editProfile: string;
-    aiCombos: string;
     myOutfits: string;
     noOutfitsYet: string;
     followers: string;
     following: string;
+    postsStat: string;
+    pointsLabel: string;
+    badgesLabel: string;
+    shareProfile: string;
+    firstPostCta: string;
+    scoreTitle: string;
+    ratersCount: string;
+    noRatingsYet: string;
+  };
+  editProfile: {
+    title: string;
+    save: string;
+    changePhoto: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    usernameLabel: string;
+    usernameHint: string;
+    usernameTooShort: string;
+    usernameTaken: string;
+    bioLabel: string;
+    bioPlaceholder: string;
+    saved: string;
+    saveError: string;
+    photoError: string;
+    discardTitle: string;
+    discardMessage: string;
+    discardConfirm: string;
+    keepEditing: string;
   };
   settings: {
     title: string;
@@ -304,6 +335,23 @@ export interface TranslationSchema {
     logout: string;
     logoutConfirmTitle: string;
     logoutConfirmMessage: string;
+  };
+  postOptions: {
+    edit: string;
+    editTitle: string;
+    descriptionPlaceholder: string;
+    save: string;
+    copyLink: string;
+    linkCopied: string;
+    share: string;
+    delete: string;
+    deleteConfirmTitle: string;
+    deleteConfirmMessage: string;
+    deleteConfirmButton: string;
+    deleted: string;
+    updated: string;
+    deleteError: string;
+    updateError: string;
   };
 }
 

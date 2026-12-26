@@ -125,7 +125,7 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
           >
             {isLoading ? (
               <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#0F8B7E" />
+                <ActivityIndicator size="large" color="#6C4CF5" />
                 <Text style={styles.loadingText}>{t('common.commentsLoading')}</Text>
               </View>
             ) : comments.length === 0 ? (
@@ -523,7 +523,7 @@ const styles = StyleSheet.create({
   },
   mentionText: {
     fontWeight: '600',
-    color: '#0F8B7E',
+    color: '#6C4CF5',
   },
   bodyText: {
     color: '#1F2937',
@@ -611,7 +611,7 @@ const styles = StyleSheet.create({
   postBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#0F8B7E',
+    color: '#6C4CF5',
   },
   postBtnDisabled: {
     color: '#9FD3CA',
@@ -633,7 +633,7 @@ const styles = StyleSheet.create({
   },
   replyingUsername: {
     fontWeight: '700',
-    color: '#0F8B7E',
+    color: '#6C4CF5',
   },
   cancelReplyBtn: {
     padding: 4,

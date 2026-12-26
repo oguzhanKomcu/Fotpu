@@ -122,8 +122,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   primaryBtn: {
-    backgroundColor: '#E8A33D',
-    shadowColor: '#E8A33D',
+    backgroundColor: '#F4603F',
+    shadowColor: '#F4603F',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -148,12 +148,12 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   pastelBtn: {
-    backgroundColor: '#E3F2EF',
+    backgroundColor: '#EFEBFF',
   },
   outlineBtn: {
     backgroundColor: 'transparent',
     borderWidth: 1.5,
-    borderColor: '#E8A33D',
+    borderColor: '#F4603F',
   },
   disabled: {
     opacity: 0.5,
@@ -184,6 +184,6 @@ const styles = StyleSheet.create({
     color: '#14161A',
   },
   outlineText: {
-    color: '#E8A33D',
+    color: '#F4603F',
   },
 });

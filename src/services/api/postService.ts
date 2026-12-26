@@ -30,6 +30,7 @@ export const postService = {
         ...(filters.audience !== undefined ? { audience: filters.audience } : {}),
         ...(filters.userId ? { userId: filters.userId } : {}),
         ...(filters.tag ? { tag: filters.tag } : {}),
+        ...(filters.since ? { since: filters.since } : {}),
       },
     });
     return response.data;

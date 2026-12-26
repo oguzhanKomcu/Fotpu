@@ -280,7 +280,7 @@ export const DiscoverScreen: React.FC = () => {
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={refreshFeed}
-              colors={['#0F8B7E']}
+              colors={['#6C4CF5']}
             />
           }
         >
@@ -363,7 +363,7 @@ export const DiscoverScreen: React.FC = () => {
           <Svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={styles.searchIcon}>
             <Path
               d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              stroke="#0F8B7E"
+              stroke="#6C4CF5"
               strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -407,7 +407,7 @@ export const DiscoverScreen: React.FC = () => {
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={handleRefreshDiscover}
-            colors={['#0F8B7E']}
+            colors={['#6C4CF5']}
           />
         }
         onScroll={({ nativeEvent: e }) => {
@@ -433,7 +433,7 @@ export const DiscoverScreen: React.FC = () => {
               </View>
             </View>
             {tagsLoading && hashtags.length === 0 ? (
-              <ActivityIndicator style={{ marginVertical: 16 }} color="#0F8B7E" />
+              <ActivityIndicator style={{ marginVertical: 16 }} color="#6C4CF5" />
             ) : hashtags.length === 0 ? (
               <Text style={styles.tagsEmpty}>{t('discover.noTags')}</Text>
             ) : (
@@ -463,14 +463,14 @@ export const DiscoverScreen: React.FC = () => {
         ) : null}
 
         {filteredItems.length === 0 && isDiscoverLoading ? (
-          <ActivityIndicator style={{ marginVertical: 32 }} color="#0F8B7E" />
+          <ActivityIndicator style={{ marginVertical: 32 }} color="#6C4CF5" />
         ) : filteredItems.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyIconCircle}>
               <Svg width="36" height="36" viewBox="0 0 24 24" fill="none">
                 <Path
                   d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  stroke="#0F8B7E"
+                  stroke="#6C4CF5"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -518,11 +518,11 @@ export const DiscoverScreen: React.FC = () => {
                         width="16"
                         height="16"
                         viewBox="0 0 24 24"
-                        fill={item.isSaved ? '#0F8B7E' : 'none'}
+                        fill={item.isSaved ? '#6C4CF5' : 'none'}
                       >
                         <Path
                           d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
-                          stroke={item.isSaved ? '#0F8B7E' : '#111827'}
+                          stroke={item.isSaved ? '#6C4CF5' : '#111827'}
                           strokeWidth="2"
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -532,7 +532,7 @@ export const DiscoverScreen: React.FC = () => {
 
                     {/* Rating Pill Badge */}
                     <View style={styles.ratingBadge}>
-                      <StarIcon size={11} color="#E8A33D" />
+                      <StarIcon size={11} color="#F4603F" />
                       <Text style={styles.ratingText}>{ratingScore}</Text>
                     </View>
                   </View>
@@ -648,7 +648,7 @@ const AudienceSheet: React.FC<{
           return (
             <TouchableOpacity key={String(o.key)} style={styles.sheetRow} onPress={() => onSelect(o.key)}>
               <Text style={[styles.sheetRowText, on && styles.sheetRowTextOn]}>{o.label}</Text>
-              {on ? <CheckIcon size={18} color="#0F8B7E" /> : null}
+              {on ? <CheckIcon size={18} color="#6C4CF5" /> : null}
             </TouchableOpacity>
           );
         })}
@@ -663,7 +663,7 @@ const styles = StyleSheet.create({
   tagHeaderTitle: { fontSize: 20, fontWeight: '800', color: '#111827' },
   tagHeaderSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
   filterIconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  filterDot: { position: 'absolute', top: 9, right: 9, width: 7, height: 7, borderRadius: 4, backgroundColor: '#0F8B7E' },
+  filterDot: { position: 'absolute', top: 9, right: 9, width: 7, height: 7, borderRadius: 4, backgroundColor: '#6C4CF5' },
   tagsPanel: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
   tagsPanelHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
   sectionTitle: { fontSize: 16, fontWeight: '800', color: '#111827', marginBottom: 8 },
@@ -677,16 +677,16 @@ const styles = StyleSheet.create({
   tagRank: { width: 22, fontSize: 15, fontWeight: '800', color: '#9CA3AF', textAlign: 'center' },
   tagName: { fontSize: 15, fontWeight: '700', color: '#111827' },
   tagMeta: { fontSize: 12, color: '#6B7280', marginTop: 1 },
-  tagToday: { fontSize: 12, fontWeight: '700', color: '#0F8B7E' },
+  tagToday: { fontSize: 12, fontWeight: '700', color: '#6C4CF5' },
   showAllBtn: { paddingVertical: 10, alignItems: 'center' },
-  showAllText: { fontSize: 13, fontWeight: '700', color: '#0F8B7E' },
+  showAllText: { fontSize: 13, fontWeight: '700', color: '#6C4CF5' },
   sheetBackdrop: { flex: 1, backgroundColor: 'rgba(17,24,39,0.35)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32 },
   sheetTitle: { fontSize: 16, fontWeight: '800', color: '#111827', marginBottom: 8 },
   sheetRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
   sheetRowText: { fontSize: 15, color: '#374151' },
-  sheetRowTextOn: { fontWeight: '800', color: '#0F8B7E' },
-  sheetCheck: { fontSize: 16, color: '#0F8B7E', fontWeight: '800' },
+  sheetRowTextOn: { fontWeight: '800', color: '#6C4CF5' },
+  sheetCheck: { fontSize: 16, color: '#6C4CF5', fontWeight: '800' },
   sheetHint: { fontSize: 12, color: '#9CA3AF', marginTop: 12 },
   safeArea: {
     flex: 1,
@@ -780,7 +780,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   filterPillActive: {
-    backgroundColor: '#E3F2EF',
+    backgroundColor: '#EFEBFF',
   },
   filterPillInactive: {
     backgroundColor: '#F3F4F6',
@@ -797,7 +797,7 @@ const styles = StyleSheet.create({
   },
   scrollContainer: {
     flex: 1,
-    backgroundColor: '#F7F6F3',
+    backgroundColor: '#F7F7FB',
   },
   scrollContent: {
     paddingBottom: 30,
@@ -868,7 +868,7 @@ const styles = StyleSheet.create({
   },
   starIcon: {
     fontSize: 11,
-    color: '#E8A33D',
+    color: '#F4603F',
   },
   ratingText: {
     fontSize: 11,
@@ -888,7 +888,7 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     overflow: 'hidden',
-    backgroundColor: '#E3F2EF',
+    backgroundColor: '#EFEBFF',
     marginRight: 6,
   },
   userAvatarImg: {
@@ -930,7 +930,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#E3F2EF',
+    backgroundColor: '#EFEBFF',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -949,7 +949,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   clearFiltersBtn: {
-    backgroundColor: '#0F8B7E',
+    backgroundColor: '#6C4CF5',
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 14,

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { LayoutChangeEvent } from 'react-native';
-import { StyleSheet, View, Platform, StyleProp, ViewStyle, ImageStyle } from 'react-native';
+import { StyleSheet, View, StyleProp, ViewStyle, ImageStyle } from 'react-native';
 import FastImage, { Priority, ResizeMode } from 'react-native-fast-image';
 import { AppColors } from '@/theme/colors';
+import { ENV } from '@/config/env';
 
 interface FotpuImageProps {
   uri?: string | null;
@@ -17,16 +18,15 @@ interface FotpuImageProps {
   onError?: () => void;
 }
 
-/** Emülatörde localhost adresleri Android için 10.0.2.2'ye çevrilir. */
+/** Uygulamanın backend'e ulaştığı adresin kökü (geliştirmede http://localhost:5041). */
+const API_ORIGIN = (ENV.API_BASE_URL.match(/^https?:\/\/[^/]+/) || [ENV.API_BASE_URL])[0];
+
+/** Geliştirme ortamındaki eski/iç adreslerle (docker, emülatör) kaydedilmiş medya URL'leri backend'in gerçek adresine çevrilir. */
+const DEV_MEDIA_HOST = /^http:\/\/(api:8080|10\.0\.2\.2:5041|127\.0\.0\.1:5041|localhost:5041)/;
+
 export const normalizeImageUri = (uri?: string | null): string | undefined => {
   if (!uri) return undefined;
-  if (Platform.OS === 'android') {
-    return uri
-      .replace('http://localhost:5041', 'http://10.0.2.2:5041')
-      .replace('http://api:8080', 'http://10.0.2.2:5041')
-      .replace('http://127.0.0.1:5041', 'http://10.0.2.2:5041');
-  }
-  return uri;
+  return uri.replace(DEV_MEDIA_HOST, API_ORIGIN);
 };
 
 const PRIORITY: Record<string, Priority> = {

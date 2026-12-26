@@ -240,6 +240,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 40,
-    backgroundColor: '#F7F6F3',
+    backgroundColor: '#F7F7FB',
   },
 });

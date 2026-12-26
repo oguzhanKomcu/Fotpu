@@ -14,12 +14,27 @@ export const getLocalizedAuthError = (error: any): string => {
     return i18n.t('auth.errors.networkError');
   }
 
-  const status = error.response?.status || error.response?.data?.statusCode;
+  const data = error.response?.data;
+
+  // 400 Validation: backend {"StatusCode":400,"Message":...,"Errors":{"Username":["..."]}} döner;
+  // alan mesajları zaten kullanıcıya gösterilecek dilde, ilkini aynen göster.
+  const fieldErrors = data?.Errors || data?.errors;
+  if (fieldErrors && typeof fieldErrors === 'object') {
+    const first = Object.values(fieldErrors as Record<string, unknown>)
+      .flat()
+      .find((m): m is string => typeof m === 'string' && m.length > 0);
+    if (first) {
+      return first;
+    }
+  }
+
+  const status = error.response?.status || data?.statusCode || data?.StatusCode;
   const rawError =
     error.response?.data?.error ||
     error.response?.data?.detail ||
     error.response?.data?.title ||
     error.response?.data?.message ||
+    error.response?.data?.Message ||
     error.message ||
     '';
   const detail = (typeof rawError === 'string' ? rawError : JSON.stringify(rawError)).toLowerCase();
