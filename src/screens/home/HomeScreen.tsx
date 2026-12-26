@@ -19,7 +19,6 @@ import { ExtendedPostDto } from '@/services/mock/testData';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '@/types/navigation';
-import Svg, { Path } from 'react-native-svg';
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -111,30 +110,6 @@ export const HomeScreen: React.FC = () => {
 
   const renderHeader = () => (
     <View>
-        {/* Upload an item CTA button */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => navigation.navigate('UploadOutfit')}
-          style={styles.uploadCtaBox}
-        >
-          <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <Path
-              d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
-              stroke="#111827"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <Path
-              d="M12 9v6M9 12h6"
-              stroke="#111827"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </Svg>
-          <Text style={styles.uploadCtaText}>{t('home.uploadItemCta')}</Text>
-        </TouchableOpacity>
       <Text style={[styles.feedSectionTitle, styles.feedSectionPad]}>{t('home.followingFeed')}</Text>
     </View>
   );
@@ -145,26 +120,7 @@ export const HomeScreen: React.FC = () => {
 
       {/* Top Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => {}}
-          style={styles.menuBtn}
-        >
-          <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <Path
-              d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
-              stroke="#111827"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </Svg>
-        </TouchableOpacity>
-
         <Text style={styles.headerTitle}>Fotpu</Text>
-
-        {/* Dummy placeholder for perfect center alignment */}
-        <View style={styles.headerPlaceholder} />
       </View>
 
       <FlashList
@@ -242,24 +198,15 @@ const styles = StyleSheet.create({
     height: 56,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     paddingHorizontal: 20,
     backgroundColor: '#FFFFFF',
-  },
-  menuBtn: {
-    width: 40,
-    height: 40,
-    alignItems: 'flex-start',
-    justifyContent: 'center',
   },
   headerTitle: {
     fontSize: 22,
     fontWeight: '700',
     color: '#111827',
     letterSpacing: -0.3,
-  },
-  headerPlaceholder: {
-    width: 40,
   },
   scrollContainer: {
     flex: 1,
@@ -269,21 +216,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 30,
-  },
-  uploadCtaBox: {
-    height: 56,
-    backgroundColor: '#E3F2EF',
-    borderRadius: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    marginBottom: 16,
-  },
-  uploadCtaText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#111827',
   },
   pillsRow: {
     flexDirection: 'row',
