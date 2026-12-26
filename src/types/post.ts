@@ -84,7 +84,20 @@ export interface CreatePostResponse {
 export interface FeedFilters {
   audience?: Audience;
   userId?: string;
+  /** Hashtag akışı ("kombin"; # olmadan) */
+  tag?: string;
 }
+
+/** GET /api/Posts/hashtags satırı */
+export interface HashtagDto {
+  tag: string;
+  postCount: number;
+  lastDayCount: number;
+  lastWeekCount: number;
+}
+
+/** 0 = gündem (son 24 saat + 7 gün ağırlıklı), 1 = en çok kullanılan */
+export type HashtagSort = 0 | 1;
 
 export type Outfit = PostDto;
 export type FeedQueryParams = {

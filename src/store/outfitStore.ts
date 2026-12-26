@@ -27,6 +27,18 @@ interface OutfitState {
   error: string | null;
   isCommentsLoading: boolean;
 
+  // Keşfet: gönderilerin kendisi feedItems'ta tutulur (beğeni/puan/kaydet her yerde aynı anda güncellensin),
+  // Keşfet sadece sırayı (id listesi) ve kendi filtresini tutar. Ana sayfanın filtresinden bağımsızdır.
+  discoverIds: string[];
+  discoverTag: string | null;
+  discoverAudience: Audience | undefined;
+  discoverPage: number;
+  discoverHasNext: boolean;
+  discoverTotal: number;
+  isDiscoverLoading: boolean;
+  fetchDiscover: (reset?: boolean) => Promise<void>;
+  setDiscoverFilter: (f: { tag?: string | null; audience?: Audience | undefined | null }) => void;
+
   // Actions
   fetchFeed: (reset?: boolean) => Promise<void>;
   refreshFeed: () => Promise<void>;
@@ -61,6 +73,27 @@ const AUDIENCE_TO_CATEGORY: Record<number, string> = { 0: 'unisex', 1: 'female',
 const CATEGORY_TO_AUDIENCE: Record<string, Audience | undefined> = { female: 1, male: 2, unisex: 0, all: undefined };
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Sunucu PostDto'larını ekran modeline çevirir; daha önce yüklenmiş yorum/önbellek bilgisini korur. */
+const mapFeedItems = (items: any[], current: ExtendedPostDto[]): ExtendedPostDto[] => {
+  const existingMap = new Map(current.map((i) => [i.id, i]));
+  return items.map((item) => {
+    const existing = existingMap.get(item.id);
+    return {
+      ...item,
+      username: item.username || existing?.username,
+      userAvatarUrl: item.userAvatarUrl ?? existing?.userAvatarUrl ?? null,
+      averageRating: item.averageRating ?? 0,
+      totalVotes: item.totalVotes ?? 0,
+      isSaved: Boolean(item.isSaved),
+      userRating: item.myRating ?? undefined,
+      category: item.audience !== undefined ? AUDIENCE_TO_CATEGORY[item.audience] : existing?.category,
+      commentsCount: item.commentsCount ?? existing?.commentsCount ?? 0,
+      comments: existing?.comments || [],
+      topComments: existing?.topComments || [],
+    };
+  });
+};
+
 /** Postu tüm listelerde (feed + profil) aynı anda günceller. */
 const patchPostEverywhere = (
   set: (partial: Partial<OutfitState> | ((s: OutfitState) => Partial<OutfitState>)) => void,
@@ -85,6 +118,63 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
   selectedSeason: 'all',
   error: null,
 
+  discoverIds: [],
+  discoverTag: null,
+  discoverAudience: undefined,
+  discoverPage: 1,
+  discoverHasNext: true,
+  discoverTotal: 0,
+  isDiscoverLoading: false,
+
+  fetchDiscover: async (reset = false) => {
+    const { discoverPage, discoverHasNext, isDiscoverLoading, discoverTag, discoverAudience } = get();
+    if (isDiscoverLoading || (!discoverHasNext && !reset)) return;
+    const page = reset ? 1 : discoverPage;
+    const requestKey = `${discoverTag}|${discoverAudience}`;
+    set({ isDiscoverLoading: true });
+    try {
+      const response = await postService.getFeed(page, 20, {
+        tag: discoverTag ?? undefined,
+        audience: discoverAudience,
+      });
+      // Bu arada filtre değiştiyse eski cevabı at (yarış: hızlı etiket değiştirme)
+      if (`${get().discoverTag}|${get().discoverAudience}` !== requestKey) return;
+      const paged = response.value;
+      const fresh = mapFeedItems(paged?.items ?? [], get().feedItems);
+      prefetchImages(fresh.map((p) => p.thumbnailUrl || p.mediaUrl));
+      set((state) => {
+        const freshIds = new Set(fresh.map((p) => p.id));
+        const freshById = new Map(fresh.map((p) => [p.id, p]));
+        const feedItems = [
+          ...state.feedItems.map((p) => freshById.get(p.id) ?? p),
+          ...fresh.filter((p) => !state.feedItems.some((e) => e.id === p.id)),
+        ];
+        const ids = fresh.map((p) => p.id);
+        return {
+          feedItems,
+          discoverIds: reset ? ids : [...state.discoverIds.filter((id) => !freshIds.has(id)), ...ids],
+          discoverPage: (paged?.page ?? page) + 1,
+          discoverHasNext: Boolean(paged?.hasNextPage),
+          discoverTotal: paged?.totalCount ?? ids.length,
+        };
+      });
+    } catch (error: any) {
+      console.log('[OutfitStore] Keşfet yüklenemedi:', error?.message);
+    } finally {
+      set({ isDiscoverLoading: false });
+    }
+  },
+
+  setDiscoverFilter: (f) => {
+    const next = {
+      discoverTag: f.tag === undefined ? get().discoverTag : f.tag,
+      discoverAudience: f.audience === undefined ? get().discoverAudience : f.audience ?? undefined,
+    };
+    if (next.discoverTag === get().discoverTag && next.discoverAudience === get().discoverAudience) return;
+    set({ ...next, discoverIds: [], discoverPage: 1, discoverHasNext: true, discoverTotal: 0, isDiscoverLoading: false });
+    get().fetchDiscover(true);
+  },
+
   fetchFeed: async (reset = false) => {
     const { currentPage, hasNextPage, isLoading, feedItems, selectedCategory } = get();
     if (isLoading || (!hasNextPage && !reset)) return;
@@ -99,25 +189,7 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
         audience: CATEGORY_TO_AUDIENCE[selectedCategory],
       });
       const pagedData = response.value;
-      const items = pagedData?.items ?? [];
-      const existingMap = new Map(feedItems.map((i) => [i.id, i]));
-
-      const mapped: ExtendedPostDto[] = items.map((item) => {
-        const existing = existingMap.get(item.id);
-        return {
-          ...item,
-          username: item.username || existing?.username,
-          userAvatarUrl: item.userAvatarUrl ?? existing?.userAvatarUrl ?? null,
-          averageRating: item.averageRating ?? 0,
-          totalVotes: item.totalVotes ?? 0,
-          isSaved: Boolean(item.isSaved),
-          userRating: item.myRating ?? undefined,
-          category: item.audience !== undefined ? AUDIENCE_TO_CATEGORY[item.audience] : existing?.category,
-          commentsCount: item.commentsCount ?? existing?.commentsCount ?? 0,
-          comments: existing?.comments || [],
-          topComments: existing?.topComments || [],
-        };
-      });
+      const mapped = mapFeedItems(pagedData?.items ?? [], feedItems);
 
       // Kullanıcı kaydırmadan önce sonraki kartların küçük resimlerini indir
       prefetchImages(mapped.map((p) => p.thumbnailUrl || p.mediaUrl));

@@ -7,8 +7,10 @@ import {
   CreatePostResponse,
   UpdatePostRequest,
   FeedFilters,
+  HashtagDto,
+  HashtagSort,
 } from '@/types/post';
-import { AUDIENCE } from '@/constants/rules';
+import { AUDIENCE, Audience } from '@/constants/rules';
 
 /** Yükleme ilerlemesi: 0–1 */
 export type UploadProgressHandler = (fraction: number) => void;
@@ -27,9 +29,25 @@ export const postService = {
         pageSize,
         ...(filters.audience !== undefined ? { audience: filters.audience } : {}),
         ...(filters.userId ? { userId: filters.userId } : {}),
+        ...(filters.tag ? { tag: filters.tag } : {}),
       },
     });
     return response.data;
+  },
+
+  /** GET /api/Posts/hashtags — Keşfet'teki sıralı etiket listesi (q: önek araması). */
+  getHashtags: async (
+    opts: { sort?: HashtagSort; audience?: Audience; q?: string; limit?: number } = {}
+  ): Promise<HashtagDto[]> => {
+    const response = await apiClient.get<HashtagDto[]>('/api/Posts/hashtags', {
+      params: {
+        sort: opts.sort ?? 0,
+        limit: opts.limit ?? 30,
+        ...(opts.audience !== undefined ? { audience: opts.audience } : {}),
+        ...(opts.q ? { q: opts.q } : {}),
+      },
+    });
+    return Array.isArray(response.data) ? response.data : [];
   },
 
   getPost: async (postId: string): Promise<PostDto> => {

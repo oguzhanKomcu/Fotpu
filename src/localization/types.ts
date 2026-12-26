@@ -104,6 +104,21 @@ export interface TranslationSchema {
     trendyStyle: string;
   };
   discover: {
+    tagsTitle: string;
+    trending: string;
+    popular: string;
+    allPosts: string;
+    postsCount: string;
+    todayCount: string;
+    showAllTags: string;
+    showLessTags: string;
+    showFor: string;
+    everyone: string;
+    women: string;
+    men: string;
+    loadMore: string;
+    noTags: string;
+    audienceHint: string;
     title: string;
     searchPlaceholder: string;
     noResults: string;
@@ -151,6 +166,7 @@ export interface TranslationSchema {
     cameraPermissionDesc: string;
     galleryPermissionDesc: string;
     audience: string;
+    quickTags: string;
     audienceWomen: string;
     audienceMen: string;
     audienceUnisex: string;

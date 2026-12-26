@@ -17,7 +17,7 @@ import { AppColors } from '@/theme/colors';
 import { RULES, AUDIENCE, Audience } from '@/constants/rules';
 import { PickedMedia, validatePickedMedia, isVideoMedia, formatDuration, feedAspectRatio } from '@/services/media/mediaRules';
 import { prepareMediaForUpload, MediaPrepareError } from '@/services/media/mediaPreparer';
-import { parseTags } from '@/utils/tags';
+import { parseTags, hashtagsInText, SUGGESTED_TAGS } from '@/utils/tags';
 
 type Phase = 'idle' | 'preparing' | 'uploading' | 'done' | 'error';
 
@@ -41,25 +41,27 @@ export const UploadOutfitScreen: React.FC = () => {
   const [description, setDescription] = useState('');
   const [tagInput, setTagInput] = useState('');
   const [audience, setAudience] = useState<Audience>(AUDIENCE.unisex);
-  const [season, setSeason] = useState<string>('summer');
   const [phase, setPhase] = useState<Phase>('idle');
   const [progress, setProgress] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
 
-  const tags = useMemo(() => parseTags(tagInput), [tagInput]);
+  // Etiket alanı + açıklamadaki #etiketler birlikte sayılır (sunucu da birleştirir).
+  const tags = useMemo(
+    () => parseTags([tagInput, ...hashtagsInText(description)].join(' ')),
+    [tagInput, description]
+  );
+  const toggleTag = (tag: string) => {
+    const own = parseTags(tagInput);
+    setTagInput((own.includes(tag) ? own.filter((x) => x !== tag) : [...own, tag]).map((x) => '#' + x).join(' '));
+  };
   const isVideo = media ? isVideoMedia(media) : false;
   const busy = phase === 'preparing' || phase === 'uploading';
 
   const audienceTabs: Array<{ key: Audience; label: string }> = [
+    { key: AUDIENCE.unisex, label: t('upload.audienceUnisex') },
     { key: AUDIENCE.women, label: t('upload.audienceWomen') },
     { key: AUDIENCE.men, label: t('upload.audienceMen') },
-    { key: AUDIENCE.unisex, label: t('upload.audienceUnisex') },
-  ];
-  const seasonTabs = [
-    { key: 'summer', label: t('home.summer') },
-    { key: 'spring', label: t('home.spring') },
-    { key: 'autumn', label: t('home.autumn') },
-    { key: 'winter', label: t('home.winter') },
+    
   ];
 
   const acceptAsset = (asset?: Asset) => {
@@ -147,7 +149,7 @@ export const UploadOutfitScreen: React.FC = () => {
       setPhase('uploading');
       setProgress(0);
       await createOutfitPost(
-        { description: description.trim(), media: prepared, audience, season, tags },
+        { description: description.trim(), media: prepared, audience, tags },
         (p) => setProgress(p),
         controller.signal
       );
@@ -232,37 +234,32 @@ export const UploadOutfitScreen: React.FC = () => {
           <SourceButton label="Video" onPress={() => handleCamera('video')} disabled={busy} />
         </View>
 
-        {/* Kimin için: kadın / erkek / unisex */}
-        <Text style={styles.label}>{t('upload.audience')}</Text>
-        <View style={styles.segment}>
-          {audienceTabs.map((tab) => {
-            const selected = audience === tab.key;
+        {/* Hızlı etiketler: gönderi her konuda olabilir, #kombin sadece biri */}
+        <Text style={styles.label}>{t('upload.quickTags')}</Text>
+        <View style={styles.chips}>
+          {SUGGESTED_TAGS.map((tag) => {
+            const on = tags.includes(tag);
             return (
-              <TouchableOpacity
-                key={tab.key}
-                activeOpacity={0.8}
-                onPress={() => setAudience(tab.key)}
-                style={[styles.segmentItem, selected && styles.segmentItemActive]}
-                disabled={busy}
-              >
-                <Text style={[styles.segmentText, selected && styles.segmentTextActive]}>{tab.label}</Text>
+              <TouchableOpacity key={tag} onPress={() => toggleTag(tag)} disabled={busy}
+                style={[styles.chip, on && styles.chipActive]}>
+                <Text style={[styles.chipText, on && styles.chipTextActive]}>#{tag}</Text>
               </TouchableOpacity>
             );
           })}
         </View>
 
-        <Text style={styles.label}>{t('upload.season')}</Text>
-        <View style={styles.chips}>
-          {seasonTabs.map((tab) => (
-            <TouchableOpacity
-              key={tab.key}
-              onPress={() => setSeason(tab.key)}
-              style={[styles.chip, season === tab.key && styles.chipActive]}
-              disabled={busy}
-            >
-              <Text style={[styles.chipText, season === tab.key && styles.chipTextActive]}>{tab.label}</Text>
-            </TouchableOpacity>
-          ))}
+        {/* Kimin için: her gönderide isteğe bağlı, küçük bir seçim (varsayılan Herkes). Keşfet'teki Kadın/Erkek süzgeci bunu kullanır. */}
+        <View style={styles.audienceRow}>
+          <Text style={styles.audienceLabel}>{t('upload.audience')}</Text>
+          {audienceTabs.map((tab) => {
+            const selected = audience === tab.key;
+            return (
+              <TouchableOpacity key={tab.key} onPress={() => setAudience(tab.key)} disabled={busy}
+                style={[styles.audienceChip, selected && styles.audienceChipOn]}>
+                <Text style={[styles.audienceChipText, selected && styles.audienceChipTextOn]}>{tab.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         <Input
@@ -330,6 +327,12 @@ const SourceButton: React.FC<{ label: string; onPress: () => void; disabled?: bo
 );
 
 const styles = StyleSheet.create({
+  audienceRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 14 },
+  audienceLabel: { fontSize: 12, color: '#6B7280', marginRight: 2 },
+  audienceChip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: '#E5E7EB' },
+  audienceChipOn: { borderColor: '#0F8B7E', backgroundColor: '#E8F5F3' },
+  audienceChipText: { fontSize: 12, color: '#6B7280' },
+  audienceChipTextOn: { color: '#0F8B7E', fontWeight: '700' },
   safeArea: { flex: 1, backgroundColor: AppColors.background },
   header: {
     height: 56,

@@ -24,6 +24,11 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '@/types/navigation';
 import Svg, { Path } from 'react-native-svg';
+import { Modal, ActivityIndicator } from 'react-native';
+import { postService } from '@/services/api/postService';
+import { HashtagDto, HashtagSort } from '@/types/post';
+import { AUDIENCE, Audience } from '@/constants/rules';
+import { parseTags } from '@/utils/tags';
 
 export const DiscoverScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -31,7 +36,6 @@ export const DiscoverScreen: React.FC = () => {
   const currentUser = useAuthStore((s) => s.user);
   const {
     feedItems,
-    fetchFeed,
     refreshFeed,
     isRefreshing,
     toggleSave,
@@ -42,11 +46,22 @@ export const DiscoverScreen: React.FC = () => {
     toggleCommentLike,
     isCommentsLoading,
     fetchReplies,
+    discoverIds,
+    discoverTag,
+    discoverAudience,
+    discoverTotal,
+    isDiscoverLoading,
+    fetchDiscover,
+    setDiscoverFilter,
   } = useOutfitStore();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [selectedSeason, setSelectedSeason] = useState('all');
+  // Hashtag listesi (sunucudan, gündem ya da en çok kullanılana göre sıralı)
+  const [hashtags, setHashtags] = useState<HashtagDto[]>([]);
+  const [tagSort, setTagSort] = useState<HashtagSort>(0);
+  const [tagsLoading, setTagsLoading] = useState(false);
+  const [showAllTags, setShowAllTags] = useState(false);
+  const [audienceSheetOpen, setAudienceSheetOpen] = useState(false);
 
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const [followedUserIds, setFollowedUserIds] = useState<Set<string>>(new Set());
@@ -55,14 +70,49 @@ export const DiscoverScreen: React.FC = () => {
   const [activeRatingPost, setActiveRatingPost] = useState<ExtendedPostDto | null>(null);
 
   useEffect(() => {
-    fetchFeed(true);
+    fetchDiscover(true);
   }, []);
+
+  // Aramaya "#ko" ya da "ko" yazınca etiket önerileri sunucudan önek aramasıyla gelir (300 ms bekleyerek)
+  const tagSearch = useMemo(() => parseTags(searchQuery)[0] ?? '', [searchQuery]);
+  const loadHashtags = React.useCallback(async () => {
+    setTagsLoading(true);
+    try {
+      setHashtags(await postService.getHashtags({ sort: tagSort, audience: discoverAudience, q: tagSearch || undefined, limit: 30 }));
+    } catch {
+      // liste boş kalır; gönderiler yine görünür
+    } finally {
+      setTagsLoading(false);
+    }
+  }, [tagSort, discoverAudience, tagSearch]);
+  useEffect(() => {
+    const timer = setTimeout(loadHashtags, tagSearch ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [loadHashtags]);
+
+  const openTag = (tag: string) => {
+    setSearchQuery('');
+    setDiscoverFilter({ tag });
+  };
+  const closeTag = () => setDiscoverFilter({ tag: null });
+
+  const handleRefreshDiscover = async () => {
+    await Promise.all([fetchDiscover(true), loadHashtags()]);
+  };
 
   // Handle hardware back button on Android to return to grid view if in feed view
   useEffect(() => {
     const onBackPress = () => {
       if (selectedPostId) {
         setSelectedPostId(null);
+        return true;
+      }
+      if (audienceSheetOpen) {
+        setAudienceSheetOpen(false);
+        return true;
+      }
+      if (discoverTag) {
+        closeTag();
         return true;
       }
       return false;
@@ -73,59 +123,30 @@ export const DiscoverScreen: React.FC = () => {
       onBackPress
     );
     return () => backHandlerSubscription.remove();
-  }, [selectedPostId]);
+  }, [selectedPostId, discoverTag, audienceSheetOpen]);
 
-  // Herkes için: Tümü / Kadın / Erkek / Unisex. Kadın ve Erkek seçimleri unisex kombinleri de gösterir.
-  const categoryTabs = [
-    { key: 'all', label: t('home.all') },
-    { key: 'female', label: t('home.womenswear') },
-    { key: 'male', label: t('home.menswear') },
-    { key: 'unisex', label: t('auth.unisex') },
-  ];
+  const discoverItems = useMemo(() => {
+    const byId = new Map(feedItems.map((p) => [p.id, p]));
+    return discoverIds.map((id) => byId.get(id)).filter(Boolean) as ExtendedPostDto[];
+  }, [feedItems, discoverIds]);
 
-  const seasonTabs = [
-    { key: 'all', label: t('home.all') },
-    { key: 'spring', label: t('home.spring') },
-    { key: 'summer', label: t('home.summer') },
-    { key: 'autumn', label: t('home.autumn') },
-    { key: 'winter', label: t('home.winter') },
+  const audienceOptions: Array<{ key: Audience | undefined; label: string }> = [
+    { key: undefined, label: t('discover.everyone') },
+    { key: AUDIENCE.women, label: t('discover.women') },
+    { key: AUDIENCE.men, label: t('discover.men') },
   ];
+  const visibleTags = showAllTags || tagSearch ? hashtags : hashtags.slice(0, 8);
 
   // Filter feed items according to search, category, and season
   const filteredItems = useMemo(() => {
-    return feedItems.filter((item) => {
-      // Search matching
-      if (searchQuery.trim()) {
-        const query = searchQuery.trim().toLowerCase();
-        const matchUser = item.username?.toLowerCase().includes(query);
-        const matchDesc = item.description?.toLowerCase().includes(query);
-        const matchTags = item.tags?.some((tag) => tag.toLowerCase().includes(query));
-        if (!matchUser && !matchDesc && !matchTags) {
-          return false;
-        }
-      }
-
-      // Category matching
-      if (selectedCategory !== 'all') {
-        const itemCat = (item as any).category?.toLowerCase();
-        const wanted = selectedCategory.toLowerCase();
-        const matches = itemCat === wanted || (itemCat === 'unisex' && wanted !== 'unisex');
-        if (itemCat && !matches) {
-          return false;
-        }
-      }
-
-      // Season matching
-      if (selectedSeason !== 'all') {
-        const itemSeason = (item as any).season?.toLowerCase();
-        if (itemSeason && itemSeason !== selectedSeason.toLowerCase()) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [feedItems, searchQuery, selectedCategory, selectedSeason]);
+    const query = searchQuery.trim().toLocaleLowerCase('tr-TR');
+    if (!query || query.startsWith('#')) return discoverItems;
+    return discoverItems.filter((item) =>
+      item.username?.toLocaleLowerCase('tr-TR').includes(query) ||
+      item.description?.toLocaleLowerCase('tr-TR').includes(query) ||
+      item.tags?.some((tag) => tag.includes(query))
+    );
+  }, [discoverItems, searchQuery]);
 
   // Order detail feed items starting from the clicked post and then subsequent discover posts
   const detailFeedItems = useMemo(() => {
@@ -215,8 +236,7 @@ export const DiscoverScreen: React.FC = () => {
 
   const handleClearFilters = () => {
     setSearchQuery('');
-    setSelectedCategory('all');
-    setSelectedSeason('all');
+    setDiscoverFilter({ tag: null, audience: null });
   };
 
   const handleUserPress = (userId: string, username?: string) => {
@@ -311,9 +331,29 @@ export const DiscoverScreen: React.FC = () => {
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
-      {/* Header */}
+      {/* Header: etiket açıksa geri + #etiket; sağda göze batmayan kitle filtresi */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>{t('discover.title')}</Text>
+        {discoverTag ? (
+          <View style={styles.tagHeaderLeft}>
+            <TouchableOpacity onPress={closeTag} style={styles.backBtn} activeOpacity={0.7}>
+              <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <Path d="M15 19l-7-7 7-7" stroke="#111827" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              </Svg>
+            </TouchableOpacity>
+            <View>
+              <Text style={styles.tagHeaderTitle}>#{discoverTag}</Text>
+              <Text style={styles.tagHeaderSub}>{t('discover.postsCount', { count: discoverTotal })}</Text>
+            </View>
+          </View>
+        ) : (
+          <Text style={styles.headerTitle}>{t('discover.title')}</Text>
+        )}
+        <TouchableOpacity onPress={() => setAudienceSheetOpen(true)} style={styles.filterIconBtn} activeOpacity={0.7}>
+          <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <Path d="M4 6h16M7 12h10M10 18h4" stroke="#6B7280" strokeWidth="2" strokeLinecap="round" />
+          </Svg>
+          {discoverAudience !== undefined ? <View style={styles.filterDot} /> : null}
+        </TouchableOpacity>
       </View>
 
       {/* Search Input Bar */}
@@ -357,67 +397,6 @@ export const DiscoverScreen: React.FC = () => {
         </View>
       </View>
 
-      {/* Filter Pills Section */}
-      <View style={styles.filtersSection}>
-        {/* Category Filter Pills */}
-        <View style={styles.categoryRow}>
-          {categoryTabs.map((tab) => {
-            const isSelected = selectedCategory === tab.key;
-            return (
-              <TouchableOpacity
-                key={tab.key}
-                activeOpacity={0.8}
-                onPress={() => setSelectedCategory(tab.key)}
-                style={[
-                  styles.filterPill,
-                  isSelected ? styles.filterPillActive : styles.filterPillInactive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.filterPillText,
-                    isSelected ? styles.filterPillTextActive : styles.filterPillTextInactive,
-                  ]}
-                >
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        {/* Season Filter Pills */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.seasonsScrollRow}
-        >
-          {seasonTabs.map((tab) => {
-            const isSelected = selectedSeason === tab.key;
-            return (
-              <TouchableOpacity
-                key={tab.key}
-                activeOpacity={0.8}
-                onPress={() => setSelectedSeason(tab.key)}
-                style={[
-                  styles.filterPill,
-                  isSelected ? styles.filterPillActive : styles.filterPillInactive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.filterPillText,
-                    isSelected ? styles.filterPillTextActive : styles.filterPillTextInactive,
-                  ]}
-                >
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </View>
-
       {/* Main Grid Feed */}
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -426,12 +405,65 @@ export const DiscoverScreen: React.FC = () => {
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
-            onRefresh={refreshFeed}
+            onRefresh={handleRefreshDiscover}
             colors={['#0F8B7E']}
           />
         }
+        onScroll={({ nativeEvent: e }) => {
+          // Sona yaklaşınca sonraki sayfa
+          if (e.layoutMeasurement.height + e.contentOffset.y >= e.contentSize.height - 600) fetchDiscover();
+        }}
+        scrollEventThrottle={250}
       >
-        {filteredItems.length === 0 ? (
+        {/* Etiket listesi: gündemden aşağı doğru sıralı. Bir etikete dokununca o etiketin tüm gönderileri açılır. */}
+        {!discoverTag ? (
+          <View style={styles.tagsPanel}>
+            <View style={styles.tagsPanelHeader}>
+              <Text style={styles.sectionTitle}>{t('discover.tagsTitle')}</Text>
+              <View style={styles.sortSwitch}>
+                {([0, 1] as HashtagSort[]).map((k) => (
+                  <TouchableOpacity key={k} onPress={() => setTagSort(k)} activeOpacity={0.8}
+                    style={[styles.sortItem, tagSort === k && styles.sortItemActive]}>
+                    <Text style={[styles.sortText, tagSort === k && styles.sortTextActive]}>
+                      {k === 0 ? t('discover.trending') : t('discover.popular')}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+            {tagsLoading && hashtags.length === 0 ? (
+              <ActivityIndicator style={{ marginVertical: 16 }} color="#0F8B7E" />
+            ) : hashtags.length === 0 ? (
+              <Text style={styles.tagsEmpty}>{t('discover.noTags')}</Text>
+            ) : (
+              visibleTags.map((h, i) => (
+                <TouchableOpacity key={h.tag} onPress={() => openTag(h.tag)} activeOpacity={0.7} style={styles.tagRow}>
+                  <Text style={styles.tagRank}>{i + 1}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.tagName}>#{h.tag}</Text>
+                    <Text style={styles.tagMeta}>{t('discover.postsCount', { count: h.postCount })}</Text>
+                  </View>
+                  {h.lastDayCount > 0 ? (
+                    <Text style={styles.tagToday}>{t('discover.todayCount', { count: h.lastDayCount })}</Text>
+                  ) : null}
+                  <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                    <Path d="M9 5l7 7-7 7" stroke="#9CA3AF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </Svg>
+                </TouchableOpacity>
+              ))
+            )}
+            {!tagSearch && hashtags.length > 8 ? (
+              <TouchableOpacity onPress={() => setShowAllTags((v) => !v)} style={styles.showAllBtn}>
+                <Text style={styles.showAllText}>{showAllTags ? t('discover.showLessTags') : t('discover.showAllTags')}</Text>
+              </TouchableOpacity>
+            ) : null}
+            <Text style={[styles.sectionTitle, { marginTop: 18 }]}>{t('discover.allPosts')}</Text>
+          </View>
+        ) : null}
+
+        {filteredItems.length === 0 && isDiscoverLoading ? (
+          <ActivityIndicator style={{ marginVertical: 32 }} color="#0F8B7E" />
+        ) : filteredItems.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyIconCircle}>
               <Svg width="36" height="36" viewBox="0 0 24 24" fill="none">
@@ -457,7 +489,7 @@ export const DiscoverScreen: React.FC = () => {
         ) : (
           <View style={styles.gridContainer}>
             {filteredItems.map((item) => {
-              const ratingScore = item.averageRating || 8.0;
+              const ratingScore = item.totalVotes > 0 ? item.averageRating.toFixed(1) : '–';
               return (
                 <TouchableOpacity
                   key={item.id}
@@ -468,7 +500,7 @@ export const DiscoverScreen: React.FC = () => {
                   {/* Image with Floating Badges */}
                   <View style={styles.imageWrapper}>
                     <FotpuImage
-                      uri={item.mediaUrl || item.thumbnailUrl}
+                      uri={item.thumbnailUrl || item.mediaUrl}
                       style={styles.cardImage}
                     />
 
@@ -500,7 +532,7 @@ export const DiscoverScreen: React.FC = () => {
                     {/* Rating Pill Badge */}
                     <View style={styles.ratingBadge}>
                       <Text style={styles.starIcon}>★</Text>
-                      <Text style={styles.ratingText}>{ratingScore.toFixed(1)}</Text>
+                      <Text style={styles.ratingText}>{ratingScore}</Text>
                     </View>
                   </View>
 
@@ -556,6 +588,19 @@ export const DiscoverScreen: React.FC = () => {
         )}
       </ScrollView>
 
+      <AudienceSheet
+        visible={audienceSheetOpen}
+        value={discoverAudience}
+        options={audienceOptions}
+        title={t('discover.showFor')}
+        hint={t('discover.audienceHint')}
+        onSelect={(a) => {
+          setAudienceSheetOpen(false);
+          setDiscoverFilter({ audience: a ?? null });
+        }}
+        onClose={() => setAudienceSheetOpen(false)}
+      />
+
       {/* Comments Bottom Sheet */}
       {activePost && (
         <CommentsBottomSheet
@@ -584,7 +629,64 @@ export const DiscoverScreen: React.FC = () => {
   );
 };
 
+const AudienceSheet: React.FC<{
+  visible: boolean;
+  value: Audience | undefined;
+  options: Array<{ key: Audience | undefined; label: string }>;
+  title: string;
+  hint: string;
+  onSelect: (a: Audience | undefined) => void;
+  onClose: () => void;
+}> = ({ visible, value, options, title, hint, onSelect, onClose }) => (
+  <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <TouchableOpacity style={styles.sheetBackdrop} activeOpacity={1} onPress={onClose}>
+      <View style={styles.sheet}>
+        <Text style={styles.sheetTitle}>{title}</Text>
+        {options.map((o) => {
+          const on = o.key === value;
+          return (
+            <TouchableOpacity key={String(o.key)} style={styles.sheetRow} onPress={() => onSelect(o.key)}>
+              <Text style={[styles.sheetRowText, on && styles.sheetRowTextOn]}>{o.label}</Text>
+              {on ? <Text style={styles.sheetCheck}>✓</Text> : null}
+            </TouchableOpacity>
+          );
+        })}
+        <Text style={styles.sheetHint}>{hint}</Text>
+      </View>
+    </TouchableOpacity>
+  </Modal>
+);
+
 const styles = StyleSheet.create({
+  tagHeaderLeft: { flexDirection: 'row', alignItems: 'center' },
+  tagHeaderTitle: { fontSize: 20, fontWeight: '800', color: '#111827' },
+  tagHeaderSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
+  filterIconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  filterDot: { position: 'absolute', top: 9, right: 9, width: 7, height: 7, borderRadius: 4, backgroundColor: '#0F8B7E' },
+  tagsPanel: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
+  tagsPanelHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
+  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#111827', marginBottom: 8 },
+  sortSwitch: { flexDirection: 'row', backgroundColor: '#F3F4F6', borderRadius: 10, padding: 2 },
+  sortItem: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
+  sortItemActive: { backgroundColor: '#FFFFFF' },
+  sortText: { fontSize: 12, fontWeight: '600', color: '#6B7280' },
+  sortTextActive: { color: '#111827' },
+  tagsEmpty: { color: '#9CA3AF', paddingVertical: 12 },
+  tagRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F3F4F6', gap: 12 },
+  tagRank: { width: 22, fontSize: 15, fontWeight: '800', color: '#9CA3AF', textAlign: 'center' },
+  tagName: { fontSize: 15, fontWeight: '700', color: '#111827' },
+  tagMeta: { fontSize: 12, color: '#6B7280', marginTop: 1 },
+  tagToday: { fontSize: 12, fontWeight: '700', color: '#0F8B7E' },
+  showAllBtn: { paddingVertical: 10, alignItems: 'center' },
+  showAllText: { fontSize: 13, fontWeight: '700', color: '#0F8B7E' },
+  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(17,24,39,0.35)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32 },
+  sheetTitle: { fontSize: 16, fontWeight: '800', color: '#111827', marginBottom: 8 },
+  sheetRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
+  sheetRowText: { fontSize: 15, color: '#374151' },
+  sheetRowTextOn: { fontWeight: '800', color: '#0F8B7E' },
+  sheetCheck: { fontSize: 16, color: '#0F8B7E', fontWeight: '800' },
+  sheetHint: { fontSize: 12, color: '#9CA3AF', marginTop: 12 },
   safeArea: {
     flex: 1,
     backgroundColor: '#FFFFFF',

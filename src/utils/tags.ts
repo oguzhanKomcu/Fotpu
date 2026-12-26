@@ -5,6 +5,14 @@ import { RULES } from '@/constants/rules';
  * '#' atılır, küçük harfe çevrilir (Türkçe), sadece harf/rakam/_ kalır, tekrarlar elenir, en fazla 30 karakter.
  * Not: Limit (10 etiket) burada kesilmez; ekranda uyarı gösterilebilsin diye sayı korunur.
  */
+/** Yüklemede ve Keşfet'te önerilen etiketler. "kombin" sadece bir etiket: seçilince Kadın/Erkek seçimi açılır. */
+export const SUGGESTED_TAGS = ['kombin', 'günlük', 'seyahat', 'yemek', 'doğa', 'spor', 'sanat', 'evcilhayvan', 'müzik', 'makyaj'];
+export const OUTFIT_TAG = 'kombin';
+
+/** Açıklamaya yazılan #etiketler (sunucu da aynısını yapar). */
+export const hashtagsInText = (text: string): string[] =>
+  parseTags(((text || '').match(/#[\p{L}\p{N}_]+/gu) || []).join(' '));
+
 export const parseTags = (input: string): string[] => {
   const result: string[] = [];
   for (const part of (input || '').split(/[\s,]+/)) {

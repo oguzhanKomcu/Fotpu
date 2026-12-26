@@ -374,10 +374,10 @@ export const ProfileScreen: React.FC = () => {
         {/* Section Header: Outfits */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>
-            {isMe ? t('profile.myOutfits') : 'Kombinler'}
+            {isMe ? t('profile.myOutfits') : 'Gönderiler'}
           </Text>
           <Text style={styles.postCountBadge}>
-            {activePosts.length} {isMe ? t('profile.myOutfits') : 'Kombin'}
+            {activePosts.length} {isMe ? t('profile.myOutfits') : 'Gönderi'}
           </Text>
         </View>
 
@@ -404,7 +404,7 @@ export const ProfileScreen: React.FC = () => {
                 </View>
                 <View style={styles.gridMeta}>
                   <Text numberOfLines={1} style={styles.gridItemTitle}>
-                    {item.description || 'Kombin'}
+                    {item.description || 'Gönderi'}
                   </Text>
                   <View style={styles.gridRatingRow}>
                     <Text style={styles.gridRatingStar}>⭐</Text>
