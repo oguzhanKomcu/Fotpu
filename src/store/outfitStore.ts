@@ -99,6 +99,9 @@ const mapFeedItems = (items: any[], current: ExtendedPostDto[]): ExtendedPostDto
   });
 };
 
+/** Tek bir sunucu PostDto'sunu ekran modeline çevirir (detay ekranı gibi listede olmayan gönderiler için). */
+export const mapPostDto = (dto: any, existing?: ExtendedPostDto): ExtendedPostDto => mapFeedItems([dto], existing ? [existing] : [])[0];
+
 /** Postu tüm listelerde (feed + profil) aynı anda günceller. */
 const patchPostEverywhere = (
   set: (partial: Partial<OutfitState> | ((s: OutfitState) => Partial<OutfitState>)) => void,

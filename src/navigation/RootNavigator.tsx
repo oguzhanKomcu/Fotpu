@@ -7,6 +7,8 @@ import { AppTabsNavigator } from './AppTabsNavigator';
 import { UploadOutfitScreen } from '@/screens/upload/UploadOutfitScreen';
 import { DiscoverScreen } from '@/screens/discover/DiscoverScreen';
 import { ProfileScreen } from '@/screens/profile/ProfileScreen';
+import { WeeklyThemeScreen } from '@/screens/leaderboard/WeeklyThemeScreen';
+import { OutfitDetailScreen } from '@/screens/post/OutfitDetailScreen';
 import { useAuthStore } from '@/store/authStore';
 import { linking } from './linking';
 
@@ -32,6 +34,16 @@ export const RootNavigator: React.FC = () => {
               name="UploadOutfit"
               component={UploadOutfitScreen}
               options={{ animation: 'slide_from_bottom', presentation: 'card' }}
+            />
+            <Stack.Screen
+              name="OutfitDetail"
+              component={OutfitDetailScreen}
+              options={{ animation: 'slide_from_right' }}
+            />
+            <Stack.Screen
+              name="WeeklyTheme"
+              component={WeeklyThemeScreen}
+              options={{ animation: 'slide_from_right' }}
             />
             <Stack.Screen
               name="UserProfile"

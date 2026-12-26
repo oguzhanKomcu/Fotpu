@@ -170,6 +170,23 @@ export interface TranslationSchema {
     shareCta: string;
     howItWorks: string;
   };
+  themes: {
+    badge: string;
+    join: string;
+    joined: string;
+    entries: string;
+    endsIn: string;
+    rankingTitle: string;
+    lastWinner: string;
+    noWinner: string;
+    noEntries: string;
+    howItWorks: string;
+    loadError: string;
+    badgesTitle: string;
+    badgeWinner: string;
+    open: string;
+    items: Record<string, { title: string; desc: string }>;
+  };
   upload: {
     newPost: string;
     next: string;

@@ -13,7 +13,8 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { RootStackParamList } from '@/types/navigation';
 import { launchImageLibrary, launchCamera, Asset } from 'react-native-image-picker';
 import Video from 'react-native-video';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
@@ -53,7 +54,9 @@ export const UploadOutfitScreen: React.FC = () => {
   const [step, setStep] = useState<Step>('media');
   const [media, setMedia] = useState<PickedMedia | null>(null);
   const [description, setDescription] = useState('');
-  const [tagInput, setTagInput] = useState('');
+  // Haftalık temaya katılırken temanın etiketi hazır seçili gelir
+  const route = useRoute<RouteProp<RootStackParamList, 'UploadOutfit'>>();
+  const [tagInput, setTagInput] = useState(route.params?.initialTag ? `#${route.params.initialTag}` : '');
   const [audience, setAudience] = useState<Audience>(AUDIENCE.unisex);
   const [phase, setPhase] = useState<Phase>('idle');
   const [progress, setProgress] = useState(0);

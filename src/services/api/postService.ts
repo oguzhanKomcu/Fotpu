@@ -7,7 +7,7 @@ import {
   CreatePostResponse,
   UpdatePostRequest,
   FeedFilters,
-  HashtagDto, LeaderboardDto, LeaderboardPeriod,
+  HashtagDto, LeaderboardDto, LeaderboardPeriod, WeeklyThemeDto, ThemeResultDto,
   HashtagSort,
 } from '@/types/post';
 import { AUDIENCE, Audience } from '@/constants/rules';
@@ -55,6 +55,18 @@ export const postService = {
     const response = await apiClient.get<LeaderboardDto>('/api/Posts/leaderboard', {
       params: { period, limit, ...(audience !== undefined ? { audience } : {}) },
     });
+    return response.data;
+  },
+
+  /** GET /api/Posts/themes/current — bu haftanın teması, katılımcı sıralaması ve geçen haftanın kazananı. */
+  getCurrentTheme: async (): Promise<WeeklyThemeDto> => {
+    const response = await apiClient.get<WeeklyThemeDto>('/api/Posts/themes/current');
+    return response.data;
+  },
+
+  /** GET /api/Posts/themes/badges/{userId} — kullanıcının kazandığı haftalık tema rozetleri. */
+  getThemeBadges: async (userId: string): Promise<ThemeResultDto[]> => {
+    const response = await apiClient.get<ThemeResultDto[]>(`/api/Posts/themes/badges/${userId}`);
     return response.data;
   },
 

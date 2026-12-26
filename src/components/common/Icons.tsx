@@ -115,3 +115,30 @@ export const CheckIcon: React.FC<IconProps> = ({ size = 16, color = AppColors.pr
     <Path d="M5 12.5l4.5 4.5L19 7" {...line(color, strokeWidth)} />
   </Svg>
 );
+
+/** Haftalık tema rozeti: kurdeleli madalya. */
+export const MedalIcon: React.FC<IconProps> = ({ size = 18, color = '#E9B93C', strokeWidth = 1.8, filled = true }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M8 2.5l2.5 6M16 2.5l-2.5 6" {...line(color, strokeWidth)} />
+    <Circle cx="12" cy="15" r="6" {...line(color, strokeWidth)} fill={filled ? color : 'none'} />
+    <Path d="M12 12.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3.9-1.8z" fill={filled ? '#FFFFFF' : color} />
+  </Svg>
+);
+
+export const ChevronRightIcon: React.FC<IconProps> = ({ size = 18, color = AppColors.inkSoft, strokeWidth = 2.2 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M9 5l7 7-7 7" {...line(color, strokeWidth)} />
+  </Svg>
+);
+
+export const HashIcon: React.FC<IconProps> = ({ size = 16, color = AppColors.ink, strokeWidth = 2.2 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16" {...line(color, strokeWidth)} />
+  </Svg>
+);
+
+export const ChevronLeftIcon: React.FC<IconProps> = ({ size = 24, color = AppColors.ink, strokeWidth = 2.2 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M15 5l-7 7 7 7" {...line(color, strokeWidth)} />
+  </Svg>
+);

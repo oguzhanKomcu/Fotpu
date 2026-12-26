@@ -17,23 +17,13 @@ import { useTranslation } from '@/store/languageStore';
 import { useAuthStore } from '@/store/authStore';
 import { postService } from '@/services/api/postService';
 import { FotpuImage } from '@/components/common/FotpuImage';
-import { LeaderboardDto, LeaderboardEntryDto, LeaderboardPeriod } from '@/types/post';
+import { LeaderboardDto, LeaderboardEntryDto, LeaderboardPeriod, WeeklyThemeDto } from '@/types/post';
+import { formatRemaining } from '@/utils/countdown';
+import { ThemeCard } from '@/components/theme/ThemeCard';
 import { AppColors } from '@/theme/colors';
 import { TrophyIcon, CrownIcon, ClockIcon, StarIcon, TrendingUpIcon, FlagIcon } from '@/components/common/Icons';
 
 const MEDAL = ['#E9B93C', '#A8B0BA', '#C98A55'];
-
-/** "5 sa 12 dk" / "3 gün 4 sa" — dönemin bitmesine kalan süre. */
-const formatRemaining = (ms: number, t: (k: any, o?: any) => string): string => {
-  if (ms <= 0) return t('leaderboard.resettingNow');
-  const totalMin = Math.floor(ms / 60000);
-  const days = Math.floor(totalMin / 1440);
-  const hours = Math.floor((totalMin % 1440) / 60);
-  const mins = totalMin % 60;
-  if (days > 0) return t('leaderboard.daysHours', { d: days, h: hours });
-  if (hours > 0) return t('leaderboard.hoursMins', { h: hours, m: mins });
-  return t('leaderboard.mins', { m: Math.max(1, mins) });
-};
 
 /**
  * Sıralama: günün / haftanın / ayın en iyi gönderileri.
@@ -54,6 +44,7 @@ export const LeaderboardScreen: React.FC = () => {
   const [error, setError] = useState(false);
   const [now, setNow] = useState(Date.now());
   const requestRef = useRef(0);
+  const [theme, setTheme] = useState<WeeklyThemeDto | null>(null);
 
   const load = useCallback(
     async (p: LeaderboardPeriod, mode: 'initial' | 'refresh' = 'initial') => {
@@ -79,6 +70,12 @@ export const LeaderboardScreen: React.FC = () => {
   useEffect(() => {
     if (isFocused) load(period);
   }, [isFocused, period, load]);
+
+  // Haftanın teması kartı (hata olursa kart gizlenir, sıralama etkilenmez)
+  useEffect(() => {
+    if (!isFocused) return;
+    postService.getCurrentTheme().then(setTheme).catch(() => {});
+  }, [isFocused]);
 
   // Geri sayım dakikada bir; dönem bittiğinde yeni dönemi çek
   useEffect(() => {
@@ -146,6 +143,8 @@ export const LeaderboardScreen: React.FC = () => {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(period, 'refresh')} tintColor={AppColors.primary} />}
       >
+        {theme ? <ThemeCard theme={theme} now={now} onPress={() => navigation.navigate('WeeklyTheme')} t={t} /> : null}
+
         {myBest ? (
           <TouchableOpacity activeOpacity={0.85} onPress={() => openPost(myBest)} style={styles.meBanner}>
             <TrendingUpIcon size={18} color={AppColors.primaryDark} />

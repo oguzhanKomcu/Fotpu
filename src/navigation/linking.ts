@@ -34,6 +34,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
         },
       },
       UploadOutfit: 'upload-outfit',
+      WeeklyTheme: 'theme',
       OutfitDetail: 'outfit/:outfitId',
       CommentsModal: 'outfit/:outfitId/comments',
     },

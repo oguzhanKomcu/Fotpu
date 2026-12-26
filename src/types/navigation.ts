@@ -34,7 +34,9 @@ export type RootStackParamList = {
   Auth: NavigatorScreenParams<AuthStackParamList>;
   App: NavigatorScreenParams<AppTabParamList>;
   Discover: undefined;
-  UploadOutfit: undefined;
+  /** initialTag: haftalık temaya katılırken etiket hazır gelir */
+  UploadOutfit: { initialTag?: string } | undefined;
+  WeeklyTheme: undefined;
   OutfitDetail: { outfitId: string; initialOutfit?: Outfit };
   CommentsModal: { outfitId: string };
   UserProfile: { userId: string; username?: string };

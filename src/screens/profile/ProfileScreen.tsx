@@ -24,7 +24,8 @@ import { userProfileCache } from '@/services/cache/userProfileCache';
 import { UserProfileDto } from '@/types/user';
 import { ExtendedPostDto } from '@/services/mock/testData';
 import Svg, { Path } from 'react-native-svg';
-import { StarIcon, LockIcon, BookmarkIcon, CameraIcon } from '@/components/common/Icons';
+import { StarIcon, LockIcon, BookmarkIcon, CameraIcon, MedalIcon } from '@/components/common/Icons';
+import { ThemeResultDto } from '@/types/post';
 import { useOutfitStore } from '@/store/outfitStore';
 
 export const ProfileScreen: React.FC = () => {
@@ -203,6 +204,18 @@ export const ProfileScreen: React.FC = () => {
     userScore: 0,
   });
 
+  // Haftalık tema rozetleri (kazanılan haftalar); herkes görebilir
+  const [badges, setBadges] = useState<ThemeResultDto[]>([]);
+  const badgeUserId = activeUser?.id;
+  useEffect(() => {
+    if (!badgeUserId) return;
+    let alive = true;
+    postService.getThemeBadges(badgeUserId).then((b) => alive && setBadges(b)).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [badgeUserId]);
+
   // Kaydedilenler sekmesi sadece kendi profilinde var; liste sunucuda kullanıcıya özel, başkası göremez.
   const [gridTab, setGridTab] = useState<'posts' | 'saved'>('posts');
   const savedItems = useOutfitStore((st) => st.savedItems);
@@ -346,6 +359,26 @@ export const ProfileScreen: React.FC = () => {
               {t('profile.totalStyleScore')}: {(activeUser?.userScore ?? 0).toLocaleString()}
             </Text>
           </View>
+
+          {badges.length > 0 ? (
+            <View style={styles.badgesBox}>
+              <Text style={styles.badgesTitle}>{t('themes.badgesTitle')} · {badges.length}</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.badgesRow}>
+                {badges.map((b) => (
+                  <TouchableOpacity
+                    key={b.weekStart}
+                    activeOpacity={0.85}
+                    disabled={!b.winnerPostId}
+                    onPress={() => b.winnerPostId && navigation.navigate('OutfitDetail', { outfitId: b.winnerPostId })}
+                    style={styles.badgeChip}
+                  >
+                    <MedalIcon size={18} />
+                    <Text style={styles.badgeChipText}>{t('themes.badgeWinner', { tag: b.tag })}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
 
           {/* Edit Profile / Follow Action Button */}
           {isMe ? (
@@ -618,6 +651,39 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     color: '#92400E',
+  },
+  badgesBox: {
+    alignSelf: 'stretch',
+    marginTop: 14,
+  },
+  badgesTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#6B7280',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  badgesRow: {
+    gap: 8,
+    paddingHorizontal: 16,
+    flexGrow: 1,
+    justifyContent: 'center',
+  },
+  badgeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FBF4E0',
+    borderWidth: 1,
+    borderColor: '#F0DFAE',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  badgeChipText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#7A5200',
   },
   editProfileBtn: {
     width: '100%',
