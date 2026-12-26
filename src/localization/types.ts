@@ -150,6 +150,60 @@ export interface TranslationSchema {
     permissionNeeded: string;
     cameraPermissionDesc: string;
     galleryPermissionDesc: string;
+    audience: string;
+    audienceWomen: string;
+    audienceMen: string;
+    audienceUnisex: string;
+    preparing: string;
+    uploading: string;
+    processing: string;
+    retry: string;
+    cancelUpload: string;
+    videoReady: string;
+    changeMedia: string;
+    mediaHint: string;
+    descriptionCounter: string;
+    tooManyTags: string;
+    descriptionTooLong: string;
+    errors: {
+      unsupportedType: string;
+      imageTooLarge: string;
+      videoTooLarge: string;
+      videoTooLong: string;
+      videoTooShort: string;
+      imageTooSmall: string;
+      aspectRatio: string;
+      network: string;
+    };
+  };
+  rating: {
+    title: string;
+    subtitle: string;
+    submit: string;
+    update: string;
+    remove: string;
+    close: string;
+    yourScore: string;
+    community: string;
+    votes: string;
+    revealHint: string;
+    noVotesYet: string;
+    ownPost: string;
+    invalidScore: string;
+    tiers: {
+      miss: string;
+      meh: string;
+      good: string;
+      great: string;
+      iconic: string;
+    };
+    saved: string;
+    removed: string;
+  };
+  comments: {
+    empty: string;
+    tooLong: string;
+    edited: string;
   };
   profile: {
     title: string;

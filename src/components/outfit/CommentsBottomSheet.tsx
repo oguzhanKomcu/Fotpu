@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { ExtendedCommentDto, MOCK_CURRENT_USER } from '@/services/mock/testData';
 import { FotpuImage } from '../common/FotpuImage';
+import { RULES } from '@/constants/rules';
 import { useTranslation } from '@/store/languageStore';
 import { useAuthStore } from '@/store/authStore';
 import Svg, { Path } from 'react-native-svg';
@@ -124,7 +125,7 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
           >
             {isLoading ? (
               <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#7E47EB" />
+                <ActivityIndicator size="large" color="#0F8B7E" />
                 <Text style={styles.loadingText}>{t('common.commentsLoading')}</Text>
               </View>
             ) : comments.length === 0 ? (
@@ -183,7 +184,7 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
 
                     {/* Meta: Timestamp, Likes Count & Reply */}
                     <View style={styles.metaRow}>
-                      <Text style={styles.timeText}>{comment.timeAgo || t('common.justNow')}</Text>
+                      <Text style={styles.timeText}>{comment.timeAgo || t('common.justNow')}{comment.isEdited ? ` · ${t('comments.edited')}` : ''}</Text>
                       {(comment.likesCount ?? 0) > 0 && (
                         <Text style={styles.metaLikesText}>
                           {comment.likesCount} {t('discover.likesCount') || 'beğeni'}
@@ -250,7 +251,7 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
                               </Text>
 
                               <View style={styles.metaRow}>
-                                <Text style={styles.timeText}>{reply.timeAgo || t('common.justNow')}</Text>
+                                <Text style={styles.timeText}>{reply.timeAgo || t('common.justNow')}{reply.isEdited ? ` · ${t('comments.edited')}` : ''}</Text>
                                 {(reply.likesCount ?? 0) > 0 && (
                                   <Text style={styles.metaLikesText}>
                                     {reply.likesCount} {t('discover.likesCount') || 'beğeni'}
@@ -382,6 +383,7 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
                 ref={inputRef}
                 value={commentText}
                 onChangeText={setCommentText}
+                maxLength={RULES.comments.contentMaxLength}
                 placeholder={t('discover.addCommentPlaceholder')}
                 placeholderTextColor="#9CA3AF"
                 style={styles.textInput}
@@ -521,7 +523,7 @@ const styles = StyleSheet.create({
   },
   mentionText: {
     fontWeight: '600',
-    color: '#7E47EB',
+    color: '#0F8B7E',
   },
   bodyText: {
     color: '#1F2937',
@@ -609,10 +611,10 @@ const styles = StyleSheet.create({
   postBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#7E47EB',
+    color: '#0F8B7E',
   },
   postBtnDisabled: {
-    color: '#C4B5FD',
+    color: '#9FD3CA',
   },
   replyingBar: {
     flexDirection: 'row',
@@ -631,7 +633,7 @@ const styles = StyleSheet.create({
   },
   replyingUsername: {
     fontWeight: '700',
-    color: '#7E47EB',
+    color: '#0F8B7E',
   },
   cancelReplyBtn: {
     padding: 4,

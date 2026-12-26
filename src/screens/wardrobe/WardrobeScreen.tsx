@@ -141,13 +141,13 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#ECEAFE',
+    backgroundColor: '#E3F2EF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   container: {
     flex: 1,
-    backgroundColor: '#FAF9F8',
+    backgroundColor: '#F7F6F3',
   },
   categoryScroll: {
     paddingHorizontal: 16,
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   filterPillActive: {
-    backgroundColor: '#ECEAFE',
+    backgroundColor: '#E3F2EF',
   },
   filterPillInactive: {
     backgroundColor: '#ECEEF2',
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   uploadCta: {
-    backgroundColor: '#ECEAFE',
+    backgroundColor: '#E3F2EF',
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 16,

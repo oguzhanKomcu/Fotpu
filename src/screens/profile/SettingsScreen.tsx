@@ -93,7 +93,7 @@ export const SettingsScreen: React.FC = () => {
             <Switch
               value={isPushEnabled}
               onValueChange={setIsPushEnabled}
-              trackColor={{ false: '#D1D5DB', true: '#7e47eb' }}
+              trackColor={{ false: '#D1D5DB', true: '#0F8B7E' }}
             />
           </View>
 
@@ -106,7 +106,7 @@ export const SettingsScreen: React.FC = () => {
             <Switch
               value={isDarkMode}
               onValueChange={setIsDarkMode}
-              trackColor={{ false: '#D1D5DB', true: '#7e47eb' }}
+              trackColor={{ false: '#D1D5DB', true: '#0F8B7E' }}
             />
           </View>
         </View>
@@ -209,19 +209,19 @@ const styles = StyleSheet.create({
   },
   backIcon: {
     fontSize: 22,
-    color: '#181110',
+    color: '#14161A',
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#181110',
+    color: '#14161A',
   },
   placeholderBox: {
     width: 38,
   },
   scrollContainer: {
     flex: 1,
-    backgroundColor: '#FAF9F8',
+    backgroundColor: '#F7F6F3',
   },
   scrollContent: {
     paddingHorizontal: 16,
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   settingLabel: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#181110',
+    color: '#14161A',
   },
   settingSubLabel: {
     fontSize: 12,
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
   langBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F5F3FF',
+    backgroundColor: '#E3F2EF',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
   langText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#7e47eb',
+    color: '#0F8B7E',
   },
   menuRow: {
     paddingVertical: 14,
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   menuText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#181110',
+    color: '#14161A',
   },
   logoutBtn: {
     height: 52,
@@ -335,7 +335,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#181110',
+    color: '#14161A',
     textAlign: 'center',
     marginBottom: 16,
   },
@@ -354,8 +354,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F9FAFB',
   },
   langOptionSelected: {
-    borderColor: '#7e47eb',
-    backgroundColor: '#F5F3FF',
+    borderColor: '#0F8B7E',
+    backgroundColor: '#E3F2EF',
   },
   langLeft: {
     flexDirection: 'row',
@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
   modalLangName: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#181110',
+    color: '#14161A',
   },
   modalLangSub: {
     fontSize: 12,
@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
   checkIcon: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#7e47eb',
+    color: '#0F8B7E',
   },
   cancelBtn: {
     paddingVertical: 12,

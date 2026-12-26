@@ -43,9 +43,9 @@ const ALERT_CONFIG: Record<
     btnTextColor: '#FFFFFF',
   },
   info: {
-    iconBg: '#EDE9FE',
-    iconColor: '#7E47EB',
-    btnBg: '#7E47EB',
+    iconBg: '#E3F2EF',
+    iconColor: '#0F8B7E',
+    btnBg: '#0F8B7E',
     btnTextColor: '#FFFFFF',
   },
 };

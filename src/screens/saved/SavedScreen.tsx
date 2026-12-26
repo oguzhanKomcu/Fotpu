@@ -38,7 +38,7 @@ export const SavedScreen: React.FC = () => {
               <Svg width="36" height="36" viewBox="0 0 24 24" fill="none">
                 <Path
                   d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
-                  stroke="#7E47EB"
+                  stroke="#0F8B7E"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -66,10 +66,10 @@ export const SavedScreen: React.FC = () => {
                     onPress={() => toggleSave(item.id)}
                     style={styles.saveBtn}
                   >
-                    <Svg width="18" height="18" viewBox="0 0 24 24" fill="#7E47EB">
+                    <Svg width="18" height="18" viewBox="0 0 24 24" fill="#0F8B7E">
                       <Path
                         d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
-                        stroke="#7E47EB"
+                        stroke="#0F8B7E"
                         strokeWidth="2"
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
-    backgroundColor: '#FAF9F8',
+    backgroundColor: '#F7F6F3',
   },
   gridContainer: {
     flexDirection: 'row',
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   },
   star: {
     fontSize: 12,
-    color: '#FBBF24',
+    color: '#E8A33D',
     marginRight: 3,
   },
   rating: {
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#ECEAFE',
+    backgroundColor: '#E3F2EF',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,

@@ -11,7 +11,7 @@ import Svg, { Path, Circle } from 'react-native-svg';
 
 const Tab = createBottomTabNavigator<AppTabParamList>();
 
-const ACTIVE_COLOR = '#8B7EF8';
+const ACTIVE_COLOR = '#0F8B7E';
 const INACTIVE_COLOR = '#8E8E93';
 
 export const AppTabsNavigator: React.FC = () => {

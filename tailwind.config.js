@@ -11,31 +11,31 @@ module.exports = {
       colors: {
         // Stitch Brand Colors
         primary: {
-          DEFAULT: "#7e47eb", // AI / Brand Violet
-          coral: "#ff6e61",   // Splash & Accent Coral
-          50: "#f5f3ff",
-          100: "#ede9fe",
-          200: "#ddd6fe",
-          300: "#c4b5fd",
-          400: "#a77df1",
-          500: "#7e47eb",
-          600: "#6d28d9",
-          700: "#5b21b6",
+          DEFAULT: "#0F8B7E", // AI / Brand Violet
+          coral: "#E8A33D",   // Splash & Accent Coral
+          50: "#E3F2EF",
+          100: "#E3F2EF",
+          200: "#CFE7E2",
+          300: "#9FD3CA",
+          400: "#3FA99B",
+          500: "#0F8B7E",
+          600: "#0B6B61",
+          700: "#0B6B61",
         },
         // Backgrounds (Light & Dark)
         background: {
           light: "#FCFCFC",
           lightAlt: "#f8f6f5",
-          dark: "#161121",
+          dark: "#121417",
           darkAlt: "#1a191d",
           darkDeep: "#23100f",
         },
         // Pastels for Outfits, Gradient & Cards
         pastel: {
           cream: "#FFFDD0",
-          peach: "#FFDAB9",
-          lavender: "#E6E6FA",
-          pink: "#FADADD",
+          peach: "#F1E4D3",
+          lavender: "#E3F2EF",
+          pink: "#F3E9DC",
           mint: "#CFFDE1",
           sky: "#DDF3FF",
         },
@@ -43,15 +43,15 @@ module.exports = {
         content: {
           dark: "#131118",
           charcoal: "#333333",
-          muted: "#6f6388",
+          muted: "#6B7280",
           subtle: "#888888",
           light: "#e3e3e3",
           white: "#FFFFFF",
         },
         // Rating & Accent Stars
         rating: {
-          star: "#FBBF24",
-          gold: "#EAB308",
+          star: "#E8A33D",
+          gold: "#E8A33D",
           heart: "#EF4444",
         }
       },

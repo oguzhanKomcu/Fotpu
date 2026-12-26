@@ -217,7 +217,7 @@ export const ProfileScreen: React.FC = () => {
             <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
               <Path
                 d="M19 12H5M12 19l-7-7 7-7"
-                stroke="#181110"
+                stroke="#14161A"
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -267,8 +267,8 @@ export const ProfileScreen: React.FC = () => {
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={handleRefresh}
-            colors={['#7E47EB']}
-            tintColor="#7E47EB"
+            colors={['#0F8B7E']}
+            tintColor="#0F8B7E"
           />
         }
       >
@@ -356,7 +356,7 @@ export const ProfileScreen: React.FC = () => {
               ]}
             >
               {isFollowLoading ? (
-                <ActivityIndicator size="small" color={isFollowing ? '#7E47EB' : '#FFFFFF'} />
+                <ActivityIndicator size="small" color={isFollowing ? '#0F8B7E' : '#FFFFFF'} />
               ) : (
                 <Text
                   style={[
@@ -445,7 +445,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   followActiveActionBtn: {
-    backgroundColor: '#7E47EB',
+    backgroundColor: '#0F8B7E',
   },
   followingActionBtn: {
     backgroundColor: '#F3F4F6',
@@ -479,19 +479,19 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#181110',
+    color: '#14161A',
   },
   settingsBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#F5F3FF',
+    backgroundColor: '#E3F2EF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   scrollContainer: {
     flex: 1,
-    backgroundColor: '#FAF9F8',
+    backgroundColor: '#F7F6F3',
   },
   profileHeader: {
     alignItems: 'center',
@@ -509,7 +509,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: '#F0F0F0',
     borderWidth: 3,
-    borderColor: '#7e47eb',
+    borderColor: '#0F8B7E',
   },
   avatarImage: {
     width: '100%',
@@ -518,7 +518,7 @@ const styles = StyleSheet.create({
   usernameText: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#181110',
+    color: '#14161A',
     marginTop: 10,
   },
   fullNameText: {
@@ -538,7 +538,7 @@ const styles = StyleSheet.create({
   statNumber: {
     fontSize: 18,
     fontWeight: '900',
-    color: '#181110',
+    color: '#14161A',
   },
   statLabel: {
     fontSize: 12,
@@ -590,18 +590,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 18,
     paddingBottom: 6,
-    backgroundColor: '#FAF9F8',
+    backgroundColor: '#F7F6F3',
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#181110',
+    color: '#14161A',
   },
   postCountBadge: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#7E47EB',
-    backgroundColor: '#ECEAFE',
+    color: '#0F8B7E',
+    backgroundColor: '#E3F2EF',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -651,7 +651,7 @@ const styles = StyleSheet.create({
   gridItemTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#181110',
+    color: '#14161A',
   },
   gridRatingRow: {
     flexDirection: 'row',

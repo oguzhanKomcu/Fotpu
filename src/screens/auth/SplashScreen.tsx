@@ -26,7 +26,7 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <LinearGradient
-      colors={['#FFFDD0', '#FFDAB9', '#E6E6FA']}
+      colors={['#FFFDD0', '#F1E4D3', '#E3F2EF']}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={styles.container}
@@ -46,7 +46,7 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
         <Text className="text-[#4a4a4a] text-4xl font-extrabold tracking-tight">
           Fotpu
         </Text>
-        <Text className="text-[#6f6388] text-sm font-medium tracking-wide">
+        <Text className="text-[#6B7280] text-sm font-medium tracking-wide">
           Your Personal AI Stylist & Outfit Rating
         </Text>
       </View>

@@ -8,7 +8,9 @@ import {
   Animated,
 } from 'react-native';
 import { ExtendedPostDto, MOCK_CURRENT_USER } from '@/services/mock/testData';
-import { normalizeRating } from '@/utils/rating';
+import { normalizeRating, getRatingTier } from '@/utils/rating';
+import { feedAspectRatio } from '@/services/media/mediaRules';
+import { FeedVideo } from '../media/FeedVideo';
 import { FotpuImage } from '../common/FotpuImage';
 import { ImageViewerModal } from '../common/ImageViewerModal';
 import { useTranslation } from '@/store/languageStore';
@@ -27,6 +29,8 @@ interface OutfitCardProps {
   isFollowing?: boolean;
   onFollowPress?: (userId: string) => void;
   onImagePress?: (imageUrl: string) => void;
+  /** Kart ekranda görünür mü (video otomatik oynatma) */
+  isActive?: boolean;
 }
 
 export const OutfitCard = memo<OutfitCardProps>(({
@@ -40,6 +44,7 @@ export const OutfitCard = memo<OutfitCardProps>(({
   isFollowing = false,
   onFollowPress,
   onImagePress,
+  isActive = false,
 }) => {
   const { t } = useTranslation();
   const currentUser = useAuthStore((s) => s.user);
@@ -112,6 +117,10 @@ export const OutfitCard = memo<OutfitCardProps>(({
   const commentsCount = outfit.commentsCount || (outfit.comments?.length || 0);
   const ratingScore = normalizeRating(outfit.averageRating);
   const ratingsCount = outfit.totalVotes || 0;
+  const isOwnPost = Boolean(outfit.isOwner || (currentUser?.id && currentUser.id === outfit.userId));
+  const myTier = outfit.userRating ? getRatingTier(outfit.userRating) : null;
+  const avgTier = ratingsCount > 0 ? getRatingTier(ratingScore) : null;
+  const mediaAspect = feedAspectRatio(outfit.width, outfit.height);
 
   return (
     <View style={styles.card}>
@@ -164,16 +173,29 @@ export const OutfitCard = memo<OutfitCardProps>(({
       {/* Main Image with Floating Toast */}
       <TouchableOpacity
         activeOpacity={0.95}
+        disabled={outfit.isVideo}
         onPress={() => {
           setIsImageViewerOpen(true);
           onImagePress?.(outfit.mediaUrl || outfit.thumbnailUrl || '');
         }}
-        style={styles.imageWrapper}
+        style={[styles.imageWrapper, { aspectRatio: mediaAspect }]}
       >
-        <FotpuImage
-          uri={outfit.mediaUrl || outfit.thumbnailUrl}
-          style={styles.postImage}
-        />
+        {outfit.isVideo && outfit.mediaUrl ? (
+          <FeedVideo
+            uri={outfit.mediaUrl}
+            posterUri={outfit.thumbnailUrl}
+            placeholderColor={outfit.placeholderColor}
+            durationSeconds={outfit.durationSeconds}
+            isActive={isActive}
+          />
+        ) : (
+          <FotpuImage
+            uri={outfit.mediaUrl || outfit.thumbnailUrl}
+            placeholderColor={outfit.placeholderColor}
+            priority={isActive ? 'high' : 'normal'}
+            style={styles.postImage}
+          />
+        )}
         {toastMessage ? (
           <Animated.View
             pointerEvents="none"
@@ -215,11 +237,11 @@ export const OutfitCard = memo<OutfitCardProps>(({
               width="24"
               height="24"
               viewBox="0 0 24 24"
-              fill={outfit.isSaved ? '#7E47EB' : 'none'}
+              fill={outfit.isSaved ? '#0F8B7E' : 'none'}
             >
               <Path
                 d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
-                stroke={outfit.isSaved ? '#7E47EB' : '#111827'}
+                stroke={outfit.isSaved ? '#0F8B7E' : '#111827'}
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -264,31 +286,34 @@ export const OutfitCard = memo<OutfitCardProps>(({
 
         {/* Right Actions: RATING Button & Star Score */}
         <View style={styles.rightActions}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => onRatePress(outfit)}
-            style={[
-              styles.ratingPill,
-              outfit.userRating ? styles.ratingPillRated : styles.ratingPillDefault,
-            ]}
-          >
-            <Text
+          {/* Kural: kendi kombinine puan verilmez — sahibi sadece sonucu görür */}
+          {!isOwnPost ? (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => onRatePress(outfit)}
               style={[
-                styles.ratingPillText,
-                outfit.userRating ? styles.ratingPillTextRated : styles.ratingPillTextDefault,
+                styles.ratingPill,
+                myTier ? { backgroundColor: myTier.color, borderColor: myTier.color } : styles.ratingPillDefault,
               ]}
             >
-              {outfit.userRating
-                ? `${t('discover.ratedButtonText')} ${outfit.userRating}`
-                : t('discover.rateButtonText')}
-            </Text>
-          </TouchableOpacity>
+              <Text
+                style={[
+                  styles.ratingPillText,
+                  myTier ? styles.ratingPillTextRated : styles.ratingPillTextDefault,
+                ]}
+              >
+                {myTier
+                  ? `${myTier.emoji} ${outfit.userRating}`
+                  : t('discover.rateButtonText')}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
 
-          {ratingsCount > 0 ? (
-            <View style={styles.starScoreBox}>
-              <Text style={styles.starIcon}>★</Text>
+          {avgTier ? (
+            <TouchableOpacity activeOpacity={0.8} onPress={() => onRatePress(outfit)} style={styles.starScoreBox}>
+              <Text style={[styles.starIcon, { color: avgTier.color }]}>★</Text>
               <Text style={styles.starScoreNumber}>{ratingScore.toFixed(1)}</Text>
-            </View>
+            </TouchableOpacity>
           ) : null}
         </View>
       </View>
@@ -406,7 +431,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   notFollowingBtn: {
-    backgroundColor: '#7E47EB',
+    backgroundColor: '#0F8B7E',
   },
   followingBtn: {
     backgroundColor: '#F3F4F6',
@@ -488,12 +513,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ratingPillDefault: {
-    backgroundColor: '#ECEAFE',
+    backgroundColor: '#E3F2EF',
   },
   ratingPillRated: {
-    backgroundColor: '#ECEAFE',
+    backgroundColor: '#E3F2EF',
     borderWidth: 1,
-    borderColor: '#7E47EB',
+    borderColor: '#0F8B7E',
   },
   ratingPillText: {
     fontSize: 12,
@@ -501,10 +526,10 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   ratingPillTextDefault: {
-    color: '#7E47EB',
+    color: '#0F8B7E',
   },
   ratingPillTextRated: {
-    color: '#7E47EB',
+    color: '#FFFFFF',
   },
   starScoreBox: {
     flexDirection: 'row',
@@ -513,7 +538,7 @@ const styles = StyleSheet.create({
   },
   starIcon: {
     fontSize: 15,
-    color: '#FBBF24',
+    color: '#E8A33D',
   },
   starScoreNumber: {
     fontSize: 14,

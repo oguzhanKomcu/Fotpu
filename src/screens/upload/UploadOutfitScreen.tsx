@@ -1,86 +1,60 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  StatusBar,
-} from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, StatusBar, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { launchImageLibrary, launchCamera, Asset } from 'react-native-image-picker';
+import Video from 'react-native-video';
+import Svg, { Path } from 'react-native-svg';
 import { useOutfitStore } from '@/store/outfitStore';
 import { useTranslation } from '@/store/languageStore';
 import { useAlertStore } from '@/store/alertStore';
-import { useNavigation } from '@react-navigation/native';
 import { FotpuImage } from '@/components/common/FotpuImage';
 import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
-import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
-import Svg, { Path } from 'react-native-svg';
-
 import { PermissionService } from '@/services/permissions/permissionService';
 import { getLocalizedAuthError } from '@/utils/authErrorHelper';
+import { AppColors } from '@/theme/colors';
+import { RULES, AUDIENCE, Audience } from '@/constants/rules';
+import { PickedMedia, validatePickedMedia, isVideoMedia, formatDuration, feedAspectRatio } from '@/services/media/mediaRules';
+import { prepareMediaForUpload, MediaPrepareError } from '@/services/media/mediaPreparer';
+import { parseTags } from '@/utils/tags';
 
-const SAMPLE_OUTFIT_PRESETS = [
-  {
-    id: 'preset_1',
-    label: 'Yazlık Sarı Takım',
-    url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800',
-    category: 'female',
-    season: 'summer',
-    defaultTitle: 'Sarı Takım & Enerji',
-    defaultDesc: 'Canlı sarı eşofman takımı ve beyaz botlar #StreetWear #Casual #Vibrant',
-  },
-  {
-    id: 'preset_2',
-    label: 'Modern Sonbahar',
-    url: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=800',
-    category: 'female',
-    season: 'autumn',
-    defaultTitle: 'Sonbahar Sokak Modası',
-    defaultDesc: 'Bordo kaban ve rahat kazak uyumu. Günlük şehir gezintileri için ideal #StreetFashion #AutumnLook',
-  },
-  {
-    id: 'preset_3',
-    label: 'Şık Topuklu & Çanta',
-    url: 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=800',
-    category: 'female',
-    season: 'spring',
-    defaultTitle: 'Gece Daveti Parıltısı',
-    defaultDesc: 'Özel geceler için renkli ve iddialı kombin #Glamour #Chic',
-  },
-  {
-    id: 'preset_4',
-    label: 'Erkek Klasik Takım',
-    url: 'https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=800',
-    category: 'male',
-    season: 'autumn',
-    defaultTitle: 'Şehirli Erkek Şıklığı',
-    defaultDesc: 'Minimalist ceket ve pantolon uyumu #Menswear #UrbanStyle',
-  },
-];
+type Phase = 'idle' | 'preparing' | 'uploading' | 'done' | 'error';
+
+const toPicked = (a: Asset): PickedMedia => ({
+  uri: a.uri!,
+  type: a.type,
+  fileName: a.fileName,
+  fileSize: a.fileSize,
+  width: a.width,
+  height: a.height,
+  duration: a.duration,
+});
 
 export const UploadOutfitScreen: React.FC = () => {
   const navigation = useNavigation();
-  const { createOutfitPost } = useOutfitStore();
+  const createOutfitPost = useOutfitStore((s) => s.createOutfitPost);
   const { t } = useTranslation();
   const { showError, showSuccess, showWarning } = useAlertStore();
 
-  const [selectedPresetId, setSelectedPresetId] = useState<string | null>(SAMPLE_OUTFIT_PRESETS[0].id);
-  const [imageUri, setImageUri] = useState<string>(SAMPLE_OUTFIT_PRESETS[0].url);
-  const [title, setTitle] = useState('');
+  const [media, setMedia] = useState<PickedMedia | null>(null);
   const [description, setDescription] = useState('');
   const [tagInput, setTagInput] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('female');
-  const [selectedSeason, setSelectedSeason] = useState<string>('summer');
-  const [isUploading, setIsUploading] = useState(false);
+  const [audience, setAudience] = useState<Audience>(AUDIENCE.unisex);
+  const [season, setSeason] = useState<string>('summer');
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [progress, setProgress] = useState(0);
+  const abortRef = useRef<AbortController | null>(null);
 
-  const categoryTabs = [
-    { key: 'female', label: t('home.womenswear') },
-    { key: 'male', label: t('home.menswear') },
-    { key: 'all', label: t('home.all') },
+  const tags = useMemo(() => parseTags(tagInput), [tagInput]);
+  const isVideo = media ? isVideoMedia(media) : false;
+  const busy = phase === 'preparing' || phase === 'uploading';
+
+  const audienceTabs: Array<{ key: Audience; label: string }> = [
+    { key: AUDIENCE.women, label: t('upload.audienceWomen') },
+    { key: AUDIENCE.men, label: t('upload.audienceMen') },
+    { key: AUDIENCE.unisex, label: t('upload.audienceUnisex') },
   ];
-
   const seasonTabs = [
     { key: 'summer', label: t('home.summer') },
     { key: 'spring', label: t('home.spring') },
@@ -88,474 +62,363 @@ export const UploadOutfitScreen: React.FC = () => {
     { key: 'winter', label: t('home.winter') },
   ];
 
+  const acceptAsset = (asset?: Asset) => {
+    if (!asset?.uri) return;
+    const picked = toPicked(asset);
+    const err = validatePickedMedia(picked, 'picked');
+    if (err) {
+      showWarning(t(err));
+      return;
+    }
+    setMedia(picked);
+    setPhase('idle');
+    setProgress(0);
+  };
+
   const handlePickFromGallery = async () => {
     try {
       const result = await launchImageLibrary({
-        mediaType: 'photo',
-        quality: 0.8,
+        mediaType: 'mixed',
         selectionLimit: 1,
+        // Seçici, resmi zaten küçültüp sıkıştırarak verir (ikinci adımda tekrar garanti edilir)
+        maxWidth: RULES.media.uploadMaxEdge,
+        maxHeight: RULES.media.uploadMaxEdge,
+        quality: RULES.media.uploadJpegQuality as any,
+        videoQuality: 'high',
+        formatAsMp4: true,
+        assetRepresentationMode: 'compatible', // iOS: HEIC -> JPEG
       });
-
-      if (result.didCancel) {
-        return;
-      }
-
+      if (result.didCancel) return;
       if (result.errorCode) {
-        console.log('Gallery pick errorCode:', result.errorCode, result.errorMessage);
-        showError(result.errorMessage || 'Galeriden fotoğraf seçilemedi.', t('common.error'));
+        showError(result.errorMessage || t('upload.errorMessage'), t('common.error'));
         return;
       }
-
-      if (result.assets && result.assets.length > 0 && result.assets[0].uri) {
-        setImageUri(result.assets[0].uri);
-        setSelectedPresetId(null);
-      }
-    } catch (error: any) {
-      console.log('Gallery pick error:', error);
-      showError('Galeriden fotoğraf seçilemedi.', t('common.error'));
+      acceptAsset(result.assets?.[0]);
+    } catch {
+      showError(t('upload.errorMessage'), t('common.error'));
     }
   };
 
-  const handlePickFromCamera = async () => {
+  const handleCamera = async (mediaType: 'photo' | 'video') => {
     try {
       const granted = await PermissionService.requestCameraPermission();
       if (!granted) {
         showWarning(t('upload.cameraPermissionDesc'), t('upload.permissionNeeded'));
         return;
       }
-
       const result = await launchCamera({
-        mediaType: 'photo',
-        quality: 0.8,
+        mediaType,
+        maxWidth: RULES.media.uploadMaxEdge,
+        maxHeight: RULES.media.uploadMaxEdge,
+        quality: RULES.media.uploadJpegQuality as any,
+        durationLimit: RULES.media.videoMaxSeconds,
+        videoQuality: 'high',
+        formatAsMp4: true,
       });
-
-      if (result.assets && result.assets.length > 0 && result.assets[0].uri) {
-        setImageUri(result.assets[0].uri);
-        setSelectedPresetId(null);
-      }
-    } catch (error: any) {
-      console.log('Camera capture error:', error);
-      showError('Kamera açılamadı.', t('common.error'));
+      if (result.didCancel) return;
+      acceptAsset(result.assets?.[0]);
+    } catch {
+      showError(t('upload.errorMessage'), t('common.error'));
     }
-  };
-
-  const handleSelectPreset = (preset: typeof SAMPLE_OUTFIT_PRESETS[0]) => {
-    setSelectedPresetId(preset.id);
-    setImageUri(preset.url);
-    setTitle(preset.defaultTitle);
-    setDescription(preset.defaultDesc);
-    setSelectedCategory(preset.category);
-    setSelectedSeason(preset.season);
   };
 
   const handlePublish = async () => {
-    if (!description.trim()) {
-      showWarning(t('upload.missingInfo'));
+    if (!media) {
+      showWarning(t('upload.mediaHint'));
+      return;
+    }
+    if (description.length > RULES.posts.descriptionMaxLength) {
+      showWarning(t('upload.descriptionTooLong', { max: RULES.posts.descriptionMaxLength }));
+      return;
+    }
+    if (tags.length > RULES.posts.maxTags) {
+      showWarning(t('upload.tooManyTags', { max: RULES.posts.maxTags }));
       return;
     }
 
-    setIsUploading(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
-      const tags = tagInput
-        .split(/[\s,#]+/)
-        .filter((tag) => tag.trim().length > 0)
-        .map((t) => (t.startsWith('#') ? t : `#${t}`));
+      setPhase('preparing');
+      setProgress(0);
+      const prepared = await prepareMediaForUpload(media, (p) => setProgress(p));
+      if (controller.signal.aborted) return;
 
-      await createOutfitPost({
-        title: title.trim(),
-        description: description.trim(),
-        fileUri: imageUri,
-        category: selectedCategory,
-        season: selectedSeason,
-        tags,
-      });
+      setPhase('uploading');
+      setProgress(0);
+      await createOutfitPost(
+        { description: description.trim(), media: prepared, audience, season, tags },
+        (p) => setProgress(p),
+        controller.signal
+      );
 
-      showSuccess(t('upload.successMessage'), t('common.success'), () => {
-        navigation.goBack();
-      });
+      setPhase('done');
+      showSuccess(t('upload.successMessage'), t('common.success'), () => navigation.goBack());
     } catch (err: any) {
-      const localizedError = getLocalizedAuthError(err) || t('upload.errorMessage');
-      showError(localizedError, t('common.error'));
+      if (controller.signal.aborted || err?.name === 'CanceledError') {
+        setPhase('idle');
+        return;
+      }
+      setPhase('error');
+      if (err instanceof MediaPrepareError) {
+        showError(t(err.key), t('common.error'));
+      } else if (!err?.response) {
+        showError(t('upload.errors.network'), t('common.error'));
+      } else {
+        showError(err?.response?.data?.detail || getLocalizedAuthError(err) || t('upload.errorMessage'), t('common.error'));
+      }
     } finally {
-      setIsUploading(false);
+      abortRef.current = null;
     }
   };
 
+  const handleCancelUpload = () => {
+    abortRef.current?.abort();
+    setPhase('idle');
+    setProgress(0);
+  };
+
+  const percent = Math.round(progress * 100);
+  const statusText =
+    phase === 'preparing' ? t('upload.preparing')
+    : phase === 'uploading' ? (percent >= 100 ? t('upload.processing') : t('upload.uploading', { percent }))
+    : null;
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle="dark-content" backgroundColor={AppColors.background} />
 
-      {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => navigation.goBack()}
-          style={styles.cancelBtn}
-        >
-          <Text style={styles.cancelText}>{t('upload.cancel')}</Text>
+        <TouchableOpacity activeOpacity={0.7} onPress={() => navigation.goBack()} style={styles.headerSide} disabled={busy}>
+          <Text style={[styles.cancelText, busy && styles.disabled]}>{t('upload.cancel')}</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{t('upload.title')}</Text>
-        <View style={styles.placeholderBox} />
+        <View style={styles.headerSide} />
       </View>
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        style={styles.scrollContainer}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {/* Gallery & Camera Action Buttons */}
-        <View style={styles.actionButtonsRow}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={handlePickFromGallery}
-            style={styles.actionBtnPrimary}
-          >
-            <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <Path
-                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                stroke="#FFFFFF"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </Svg>
-            <Text style={styles.actionBtnPrimaryText}>{t('upload.pickFromGallery')}</Text>
-          </TouchableOpacity>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {/* Medya önizleme */}
+        <TouchableOpacity
+          activeOpacity={0.9}
+          onPress={handlePickFromGallery}
+          disabled={busy}
+          style={[styles.preview, { aspectRatio: media ? feedAspectRatio(media.width, media.height) : 4 / 5 }]}
+        >
+          {media ? (
+            isVideo ? (
+              <Video source={{ uri: media.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" muted repeat paused={busy} />
+            ) : (
+              <FotpuImage uri={media.uri} style={StyleSheet.absoluteFill} priority="high" />
+            )
+          ) : (
+            <View style={styles.emptyPreview}>
+              <Svg width="40" height="40" viewBox="0 0 24 24" fill="none">
+                <Path d="M12 5v14M5 12h14" stroke={AppColors.primary} strokeWidth="2" strokeLinecap="round" />
+              </Svg>
+              <Text style={styles.emptyTitle}>{t('upload.pickFromGallery')}</Text>
+              <Text style={styles.emptyHint}>{t('upload.mediaHint')}</Text>
+            </View>
+          )}
+          {media && isVideo && media.duration ? (
+            <View style={styles.durationBadge}>
+              <Text style={styles.durationText}>▶ {formatDuration(media.duration)}</Text>
+            </View>
+          ) : null}
+        </TouchableOpacity>
 
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={handlePickFromCamera}
-            style={styles.actionBtnSecondary}
-          >
-            <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <Path
-                d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"
-                stroke="#7E47EB"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <Path
-                d="M12 17a4 4 0 100-8 4 4 0 000 8z"
-                stroke="#7E47EB"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </Svg>
-            <Text style={styles.actionBtnSecondaryText}>{t('upload.camera')}</Text>
-          </TouchableOpacity>
+        <View style={styles.row}>
+          <SourceButton label={t('upload.gallery')} onPress={handlePickFromGallery} disabled={busy} />
+          <SourceButton label={t('upload.camera')} onPress={() => handleCamera('photo')} disabled={busy} />
+          <SourceButton label="Video" onPress={() => handleCamera('video')} disabled={busy} />
         </View>
 
-        {/* Big Live Photo Preview */}
-        <View style={styles.photoPreviewCard}>
-          <FotpuImage uri={imageUri} style={styles.mainPreviewImage} />
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={handlePickFromGallery}
-            style={styles.previewTagOverlay}
-          >
-            <Text style={styles.previewTagText}>{t('upload.changePhoto')}</Text>
-          </TouchableOpacity>
+        {/* Kimin için: kadın / erkek / unisex */}
+        <Text style={styles.label}>{t('upload.audience')}</Text>
+        <View style={styles.segment}>
+          {audienceTabs.map((tab) => {
+            const selected = audience === tab.key;
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                activeOpacity={0.8}
+                onPress={() => setAudience(tab.key)}
+                style={[styles.segmentItem, selected && styles.segmentItemActive]}
+                disabled={busy}
+              >
+                <Text style={[styles.segmentText, selected && styles.segmentTextActive]}>{tab.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
+        <Text style={styles.label}>{t('upload.season')}</Text>
+        <View style={styles.chips}>
+          {seasonTabs.map((tab) => (
+            <TouchableOpacity
+              key={tab.key}
+              onPress={() => setSeason(tab.key)}
+              style={[styles.chip, season === tab.key && styles.chipActive]}
+              disabled={busy}
+            >
+              <Text style={[styles.chipText, season === tab.key && styles.chipTextActive]}>{tab.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
+        <Input
+          label={t('upload.description')}
+          placeholder={t('upload.descriptionPlaceholder')}
+          value={description}
+          onChangeText={setDescription}
+          multiline
+          maxLength={RULES.posts.descriptionMaxLength}
+          editable={!busy}
+        />
+        <Text style={styles.counter}>
+          {t('upload.descriptionCounter', { count: description.length, max: RULES.posts.descriptionMaxLength })}
+        </Text>
 
-        {/* Inputs */}
-        <View style={styles.formContainer}>
-          <Input
-            label={t('upload.postTitle')}
-            placeholder={t('upload.postTitlePlaceholder')}
-            value={title}
-            onChangeText={setTitle}
-          />
-
-          <Input
-            label={t('upload.description')}
-            placeholder={t('upload.descriptionPlaceholder')}
-            value={description}
-            onChangeText={setDescription}
-            multiline
-            numberOfLines={3}
-            style={styles.textArea}
-          />
-
-          {/* Category Selector */}
-          <Text style={styles.inputLabel}>{t('upload.category')}</Text>
-          <View style={styles.pillsRow}>
-            {categoryTabs.map((tab) => {
-              const isSelected = selectedCategory === tab.key;
-              return (
-                <TouchableOpacity
-                  key={tab.key}
-                  activeOpacity={0.8}
-                  onPress={() => setSelectedCategory(tab.key)}
-                  style={[
-                    styles.pillBtn,
-                    isSelected ? styles.pillBtnActive : styles.pillBtnInactive,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.pillBtnText,
-                      isSelected ? styles.pillBtnTextActive : styles.pillBtnTextInactive,
-                    ]}
-                  >
-                    {tab.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+        <Input
+          label={t('upload.tags')}
+          placeholder={t('upload.tagsPlaceholder')}
+          value={tagInput}
+          onChangeText={setTagInput}
+          editable={!busy}
+          error={tags.length > RULES.posts.maxTags ? t('upload.tooManyTags', { max: RULES.posts.maxTags }) : undefined}
+        />
+        {tags.length > 0 ? (
+          <View style={styles.chips}>
+            {tags.map((tag) => (
+              <View key={tag} style={styles.tagChip}>
+                <Text style={styles.tagChipText}>#{tag}</Text>
+              </View>
+            ))}
           </View>
+        ) : null}
 
-          {/* Season Selector */}
-          <Text style={styles.inputLabel}>{t('upload.season')}</Text>
-          <View style={styles.pillsRow}>
-            {seasonTabs.map((tab) => {
-              const isSelected = selectedSeason === tab.key;
-              return (
-                <TouchableOpacity
-                  key={tab.key}
-                  activeOpacity={0.8}
-                  onPress={() => setSelectedSeason(tab.key)}
-                  style={[
-                    styles.pillBtn,
-                    isSelected ? styles.pillBtnActive : styles.pillBtnInactive,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.pillBtnText,
-                      isSelected ? styles.pillBtnTextActive : styles.pillBtnTextInactive,
-                    ]}
-                  >
-                    {tab.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+        {/* İlerleme */}
+        {busy ? (
+          <View style={styles.progressBox}>
+            <View style={styles.progressHeader}>
+              <ActivityIndicator size="small" color={AppColors.primary} />
+              <Text style={styles.progressText}>{statusText}</Text>
+            </View>
+            <View style={styles.progressTrack}>
+              <View style={[styles.progressFill, { width: `${Math.max(4, percent)}%` }]} />
+            </View>
+            <TouchableOpacity onPress={handleCancelUpload} style={styles.cancelUploadBtn}>
+              <Text style={styles.cancelUploadText}>{t('upload.cancelUpload')}</Text>
+            </TouchableOpacity>
           </View>
-
-          <Input
-            label={t('upload.tags')}
-            placeholder={t('upload.tagsPlaceholder')}
-            value={tagInput}
-            onChangeText={setTagInput}
-          />
-
+        ) : (
           <Button
-            title={t('upload.publish')}
-            variant="primary"
-            size="lg"
-            isLoading={isUploading}
+            title={phase === 'error' ? t('upload.retry') : t('upload.publish')}
             onPress={handlePublish}
+            disabled={!media}
             style={styles.publishBtn}
           />
-        </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
 };
 
+const SourceButton: React.FC<{ label: string; onPress: () => void; disabled?: boolean }> = ({ label, onPress, disabled }) => (
+  <TouchableOpacity activeOpacity={0.8} onPress={onPress} disabled={disabled} style={[styles.sourceBtn, disabled && styles.disabled]}>
+    <Text style={styles.sourceBtnText}>{label}</Text>
+  </TouchableOpacity>
+);
+
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
+  safeArea: { flex: 1, backgroundColor: AppColors.background },
   header: {
     height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
-    backgroundColor: '#FFFFFF',
-  },
-  cancelBtn: {
-    paddingVertical: 6,
-  },
-  cancelText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#7E47EB',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#111827',
-  },
-  placeholderBox: {
-    width: 48,
-  },
-  scrollContainer: {
-    flex: 1,
-    backgroundColor: '#FAF9F8',
-  },
-  scrollContent: {
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    paddingBottom: 40,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: AppColors.border,
   },
-  actionButtonsRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 16,
-  },
-  actionBtnPrimary: {
-    flex: 1,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: '#7E47EB',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    shadowColor: '#7E47EB',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  actionBtnPrimaryText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  actionBtnSecondary: {
-    flex: 1,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: '#ECEAFE',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  actionBtnSecondaryText: {
-    color: '#7E47EB',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  photoPreviewCard: {
+  headerSide: { width: 72 },
+  headerTitle: { fontSize: 17, fontWeight: '800', color: AppColors.ink },
+  cancelText: { fontSize: 15, fontWeight: '600', color: AppColors.textMuted },
+  disabled: { opacity: 0.4 },
+  content: { padding: 16, paddingBottom: 48 },
+  preview: {
     width: '100%',
-    aspectRatio: 4 / 4.5,
     borderRadius: 20,
     overflow: 'hidden',
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-    marginBottom: 18,
-    position: 'relative',
+    backgroundColor: AppColors.surfaceMuted,
     borderWidth: 1,
-    borderColor: '#F3F4F6',
+    borderColor: AppColors.border,
   },
-  mainPreviewImage: {
-    width: '100%',
-    height: '100%',
-  },
-  previewTagOverlay: {
+  emptyPreview: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
+  emptyTitle: { fontSize: 16, fontWeight: '800', color: AppColors.ink },
+  emptyHint: { fontSize: 13, color: AppColors.textMuted, textAlign: 'center' },
+  durationBadge: {
     position: 'absolute',
-    bottom: 12,
     right: 12,
-    backgroundColor: 'rgba(17, 24, 39, 0.82)',
+    bottom: 12,
+    backgroundColor: 'rgba(20,22,26,0.75)',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  durationText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  row: { flexDirection: 'row', gap: 8, marginTop: 12, marginBottom: 8 },
+  sourceBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 14,
+    alignItems: 'center',
+    backgroundColor: AppColors.surface,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+  },
+  sourceBtnText: { fontSize: 14, fontWeight: '700', color: AppColors.ink },
+  label: { fontSize: 13, fontWeight: '800', color: AppColors.inkSoft, marginTop: 16, marginBottom: 8, letterSpacing: 0.3 },
+  segment: { flexDirection: 'row', backgroundColor: AppColors.surfaceMuted, borderRadius: 14, padding: 4 },
+  segmentItem: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
+  segmentItemActive: {
+    backgroundColor: AppColors.surface,
+    shadowColor: '#000',
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  segmentText: { fontSize: 14, fontWeight: '700', color: AppColors.textMuted },
+  segmentTextActive: { color: AppColors.ink },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
+  chip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.surface,
+  },
+  chipActive: { backgroundColor: AppColors.ink, borderColor: AppColors.ink },
+  chipText: { fontSize: 13, fontWeight: '700', color: AppColors.inkSoft },
+  chipTextActive: { color: '#FFFFFF' },
+  tagChip: { backgroundColor: AppColors.primarySoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  tagChipText: { color: AppColors.primaryDark, fontSize: 12, fontWeight: '700' },
+  counter: { alignSelf: 'flex-end', fontSize: 11, color: AppColors.textSubtle, marginTop: -8, marginBottom: 8 },
+  progressBox: {
+    marginTop: 20,
+    padding: 16,
     borderRadius: 16,
-  },
-  previewTagText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  sectionHeading: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#4B5563',
-    marginBottom: 10,
-    marginLeft: 4,
-  },
-  presetScroll: {
+    backgroundColor: AppColors.surface,
+    borderWidth: 1,
+    borderColor: AppColors.border,
     gap: 12,
-    paddingBottom: 16,
   },
-  presetCard: {
-    width: 72,
-    height: 92,
-    borderRadius: 14,
-    overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: '#E5E7EB',
-    backgroundColor: '#FFFFFF',
-    position: 'relative',
-  },
-  presetCardActive: {
-    borderColor: '#7E47EB',
-    borderWidth: 3,
-  },
-  presetThumb: {
-    width: '100%',
-    height: '100%',
-  },
-  presetCheckBadge: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: '#7E47EB',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  formContainer: {
-    width: '100%',
-  },
-  textArea: {
-    height: 80,
-    textAlignVertical: 'top',
-    paddingTop: 10,
-  },
-  inputLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#374151',
-    marginBottom: 8,
-    marginTop: 6,
-    marginLeft: 4,
-  },
-  pillsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 16,
-  },
-  pillBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-  pillBtnActive: {
-    backgroundColor: '#ECEAFE',
-  },
-  pillBtnInactive: {
-    backgroundColor: '#F3F4F6',
-  },
-  pillBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  pillBtnTextActive: {
-    color: '#7E47EB',
-  },
-  pillBtnTextInactive: {
-    color: '#4B5563',
-  },
-  publishBtn: {
-    marginTop: 12,
-    marginBottom: 20,
-  },
+  progressHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  progressText: { fontSize: 14, fontWeight: '700', color: AppColors.ink },
+  progressTrack: { height: 8, borderRadius: 4, backgroundColor: AppColors.surfaceMuted, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 4, backgroundColor: AppColors.primary },
+  cancelUploadBtn: { alignSelf: 'center', paddingVertical: 4 },
+  cancelUploadText: { fontSize: 13, fontWeight: '700', color: AppColors.danger },
+  publishBtn: { marginTop: 24 },
 });

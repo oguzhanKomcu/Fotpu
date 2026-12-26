@@ -213,7 +213,7 @@ export const FollowListScreen: React.FC = () => {
       {/* List / Loading / Empty */}
       {isLoading ? (
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color="#7E47EB" />
+          <ActivityIndicator size="large" color="#0F8B7E" />
           <Text style={styles.loadingText}>{t('common.loading')}</Text>
         </View>
       ) : (
@@ -224,8 +224,8 @@ export const FollowListScreen: React.FC = () => {
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={handleRefresh}
-              colors={['#7E47EB']}
-              tintColor="#7E47EB"
+              colors={['#0F8B7E']}
+              tintColor="#0F8B7E"
             />
           }
           contentContainerStyle={[
@@ -238,28 +238,28 @@ export const FollowListScreen: React.FC = () => {
                 <Svg width="36" height="36" viewBox="0 0 24 24" fill="none">
                   <Path
                     d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"
-                    stroke="#7E47EB"
+                    stroke="#0F8B7E"
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                   <Path
                     d="M9 11a4 4 0 100-8 4 4 0 000 8z"
-                    stroke="#7E47EB"
+                    stroke="#0F8B7E"
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                   <Path
                     d="M23 21v-2a4 4 0 00-3-3.87"
-                    stroke="#7E47EB"
+                    stroke="#0F8B7E"
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                   <Path
                     d="M16 3.13a4 4 0 010 7.75"
-                    stroke="#7E47EB"
+                    stroke="#0F8B7E"
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -315,7 +315,7 @@ export const FollowListScreen: React.FC = () => {
                     {isActionBusy ? (
                       <ActivityIndicator
                         size="small"
-                        color={isFollowing ? '#7E47EB' : '#FFFFFF'}
+                        color={isFollowing ? '#0F8B7E' : '#FFFFFF'}
                       />
                     ) : (
                       <Text
@@ -382,7 +382,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent',
   },
   tabButtonActive: {
-    borderBottomColor: '#7E47EB',
+    borderBottomColor: '#0F8B7E',
   },
   tabText: {
     fontSize: 15,
@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
     color: '#6B7280',
   },
   tabTextActive: {
-    color: '#7E47EB',
+    color: '#0F8B7E',
     fontWeight: '700',
   },
   searchContainer: {
@@ -473,7 +473,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   followActiveBtn: {
-    backgroundColor: '#7E47EB',
+    backgroundColor: '#0F8B7E',
   },
   followActiveBtnText: {
     color: '#FFFFFF',
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#F5F3FF',
+    backgroundColor: '#E3F2EF',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,

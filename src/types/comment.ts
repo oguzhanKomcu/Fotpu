@@ -10,6 +10,13 @@ export interface CommentDto {
   replyCount?: number;
   parentCommentId?: string | null;
 
+  // Sunucudan gelen zengin alanlar
+  fullName?: string | null;
+  profilePictureUrl?: string | null;
+  isLikedByMe?: boolean;
+  isEdited?: boolean;
+  isMine?: boolean;
+
   // UI helpers
   username?: string;
   userAvatarUrl?: string | null;
@@ -25,17 +32,28 @@ export interface CommentDtoListResult {
   value?: CommentDto[] | null;
 }
 
+/** Kullanıcı kimliği gönderilmez: sunucu JWT'den alır. */
 export interface CreateCommentRequest {
-  userId: string;
-  content?: string | null;
+  content: string;
   parentCommentId?: string | null;
 }
 
-export interface LikeCommentRequest {
-  userId: string;
+export interface UpdateCommentRequest {
+  newContent: string;
 }
 
-export interface UpdateCommentRequest {
-  userId: string;
-  newContent?: string | null;
+export interface CommentCreatedResponse {
+  commentId: string;
+  message: string;
+  success: boolean;
+  parentCommentId?: string | null;
+  content: string;
+  createdAt: string;
+}
+
+export interface CommentLikeResponse {
+  message: string;
+  success: boolean;
+  isLiked: boolean;
+  likeCount: number;
 }

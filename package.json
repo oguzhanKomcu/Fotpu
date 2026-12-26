@@ -24,6 +24,7 @@
     "nativewind": "^4.0.1",
     "react": "18.3.1",
     "react-native": "0.74.2",
+    "react-native-compressor": "^1.16.0",
     "react-native-config": "^1.5.2",
     "react-native-fast-image": "^8.6.3",
     "react-native-image-picker": "^8.2.1",
@@ -36,6 +37,7 @@
     "react-native-screens": "^3.31.1",
     "react-native-svg": "15.1.0",
     "react-native-vector-icons": "^10.1.0",
+    "react-native-video": "6.13.0",
     "zustand": "^4.5.2"
   },
   "devDependencies": {

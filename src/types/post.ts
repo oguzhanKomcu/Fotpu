@@ -1,4 +1,5 @@
 import { HttpStatusCode } from './api';
+import { Audience } from '@/constants/rules';
 
 export interface PostDto {
   id: string;
@@ -11,6 +12,18 @@ export interface PostDto {
   averageRating: number;
   totalVotes: number;
   createdAt: string;
+
+  // Sunucunun tek cevapta verdiği zengin alanlar (ek istek gerekmez)
+  width?: number;
+  height?: number;
+  placeholderColor?: string | null;
+  durationSeconds?: number | null;
+  audience?: Audience;
+  fullName?: string | null;
+  commentsCount?: number;
+  /** Giriş yapan kullanıcının puanı */
+  myRating?: number | null;
+  isOwner?: boolean;
 
   // Local/Optimistic UI Enhancements
   title?: string | null;
@@ -42,15 +55,35 @@ export interface PostDtoPagedListResult {
 
 export interface UpdatePostRequest {
   description?: string | null;
+  tags?: string[] | null;
+  audience?: Audience | null;
 }
 
 export interface CreatePostPayload {
-  userId: string;
   description: string;
   fileUri: string;
   fileType?: string;
   fileName?: string;
+  /** İsteğe bağlı video kapak görseli */
+  posterUri?: string;
   tags?: string[];
+  audience?: Audience;
+}
+
+export interface CreatePostResponse {
+  postId: string;
+  mediaUrl: string;
+  thumbnailUrl?: string | null;
+  isVideo: boolean;
+  width: number;
+  height: number;
+  placeholderColor?: string | null;
+  durationSeconds?: number | null;
+}
+
+export interface FeedFilters {
+  audience?: Audience;
+  userId?: string;
 }
 
 export type Outfit = PostDto;

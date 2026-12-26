@@ -1,10 +1,12 @@
 export interface FollowUserCommand {
-  followerId: string;
+  /** Yok sayılır: sunucu JWT'den alır */
+  followerId?: string;
   followingId: string;
 }
 
 export interface UnfollowUserCommand {
-  followerId: string;
+  /** Yok sayılır: sunucu JWT'den alır */
+  followerId?: string;
   followingId: string;
 }
 

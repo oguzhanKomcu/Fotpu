@@ -16,7 +16,7 @@ import { useTranslation } from '@/store/languageStore';
 import { FotpuImage } from '@/components/common/FotpuImage';
 import { OutfitCard } from '@/components/outfit/OutfitCard';
 import { CommentsBottomSheet } from '@/components/outfit/CommentsBottomSheet';
-import { RatingModal } from '@/components/rating/RatingModal';
+import { RatingSheet } from '@/components/rating/RatingSheet';
 import { ExtendedPostDto, MOCK_CURRENT_USER } from '@/services/mock/testData';
 import { socialService } from '@/services/api/socialService';
 import { useAuthStore } from '@/store/authStore';
@@ -36,6 +36,7 @@ export const DiscoverScreen: React.FC = () => {
     isRefreshing,
     toggleSave,
     submitRating,
+    removeRating,
     addComment,
     fetchComments,
     toggleCommentLike,
@@ -74,10 +75,12 @@ export const DiscoverScreen: React.FC = () => {
     return () => backHandlerSubscription.remove();
   }, [selectedPostId]);
 
+  // Herkes için: Tümü / Kadın / Erkek / Unisex. Kadın ve Erkek seçimleri unisex kombinleri de gösterir.
   const categoryTabs = [
+    { key: 'all', label: t('home.all') },
     { key: 'female', label: t('home.womenswear') },
     { key: 'male', label: t('home.menswear') },
-    { key: 'all', label: t('home.all') },
+    { key: 'unisex', label: t('auth.unisex') },
   ];
 
   const seasonTabs = [
@@ -105,7 +108,9 @@ export const DiscoverScreen: React.FC = () => {
       // Category matching
       if (selectedCategory !== 'all') {
         const itemCat = (item as any).category?.toLowerCase();
-        if (itemCat && itemCat !== selectedCategory.toLowerCase()) {
+        const wanted = selectedCategory.toLowerCase();
+        const matches = itemCat === wanted || (itemCat === 'unisex' && wanted !== 'unisex');
+        if (itemCat && !matches) {
           return false;
         }
       }
@@ -202,9 +207,9 @@ export const DiscoverScreen: React.FC = () => {
     }
   };
 
-  const handleRateSubmit = (rating: number) => {
+  const handleRateSubmit = async (rating: number) => {
     if (activeRatingPost) {
-      submitRating(activeRatingPost.id, rating);
+      await submitRating(activeRatingPost.id, rating);
     }
   };
 
@@ -254,7 +259,7 @@ export const DiscoverScreen: React.FC = () => {
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={refreshFeed}
-              colors={['#7E47EB']}
+              colors={['#0F8B7E']}
             />
           }
         >
@@ -289,13 +294,13 @@ export const DiscoverScreen: React.FC = () => {
 
         {/* Rating Modal */}
         {activeRatingPost && (
-          <RatingModal
-            visible={!!activeRatingPost}
-            initialRating={activeRatingPost.userRating || 8.0}
-            currentAverage={activeRatingPost.averageRating}
-            onRateSubmit={handleRateSubmit}
-            onClose={handleCloseRating}
-          />
+          <RatingSheet
+          visible={!!activeRatingPost}
+          post={activeRatingPost}
+          onSubmit={handleRateSubmit}
+          onRemove={() => removeRating(activeRatingPost.id)}
+          onClose={handleCloseRating}
+        />
         )}
       </SafeAreaView>
     );
@@ -317,7 +322,7 @@ export const DiscoverScreen: React.FC = () => {
           <Svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={styles.searchIcon}>
             <Path
               d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              stroke="#7E47EB"
+              stroke="#0F8B7E"
               strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -422,7 +427,7 @@ export const DiscoverScreen: React.FC = () => {
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={refreshFeed}
-            colors={['#7E47EB']}
+            colors={['#0F8B7E']}
           />
         }
       >
@@ -432,7 +437,7 @@ export const DiscoverScreen: React.FC = () => {
               <Svg width="36" height="36" viewBox="0 0 24 24" fill="none">
                 <Path
                   d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  stroke="#7E47EB"
+                  stroke="#0F8B7E"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -480,11 +485,11 @@ export const DiscoverScreen: React.FC = () => {
                         width="16"
                         height="16"
                         viewBox="0 0 24 24"
-                        fill={item.isSaved ? '#7E47EB' : 'none'}
+                        fill={item.isSaved ? '#0F8B7E' : 'none'}
                       >
                         <Path
                           d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
-                          stroke={item.isSaved ? '#7E47EB' : '#111827'}
+                          stroke={item.isSaved ? '#0F8B7E' : '#111827'}
                           strokeWidth="2"
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -567,11 +572,11 @@ export const DiscoverScreen: React.FC = () => {
 
       {/* Rating Modal */}
       {activeRatingPost && (
-        <RatingModal
+        <RatingSheet
           visible={!!activeRatingPost}
-          initialRating={activeRatingPost.userRating || 8.0}
-          currentAverage={activeRatingPost.averageRating}
-          onRateSubmit={handleRateSubmit}
+          post={activeRatingPost}
+          onSubmit={handleRateSubmit}
+          onRemove={() => removeRating(activeRatingPost.id)}
           onClose={handleCloseRating}
         />
       )}
@@ -672,7 +677,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   filterPillActive: {
-    backgroundColor: '#ECEAFE',
+    backgroundColor: '#E3F2EF',
   },
   filterPillInactive: {
     backgroundColor: '#F3F4F6',
@@ -689,7 +694,7 @@ const styles = StyleSheet.create({
   },
   scrollContainer: {
     flex: 1,
-    backgroundColor: '#FAF9F8',
+    backgroundColor: '#F7F6F3',
   },
   scrollContent: {
     paddingBottom: 30,
@@ -760,7 +765,7 @@ const styles = StyleSheet.create({
   },
   starIcon: {
     fontSize: 11,
-    color: '#FBBF24',
+    color: '#E8A33D',
   },
   ratingText: {
     fontSize: 11,
@@ -780,7 +785,7 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     overflow: 'hidden',
-    backgroundColor: '#ECEAFE',
+    backgroundColor: '#E3F2EF',
     marginRight: 6,
   },
   userAvatarImg: {
@@ -822,7 +827,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#ECEAFE',
+    backgroundColor: '#E3F2EF',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -841,7 +846,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   clearFiltersBtn: {
-    backgroundColor: '#7E47EB',
+    backgroundColor: '#0F8B7E',
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 14,
