@@ -44,7 +44,7 @@ export const en: TranslationSchema = {
   },
   auth: {
     appTitle: 'Fotpu',
-    appTagline: 'Your Personal AI Stylist & Outfit Rating',
+    appTagline: 'Share, rate, discover',
     continueWithGoogle: 'Continue with Google',
     continueWithApple: 'Continue with Apple',
     signInWithEmail: 'Sign in with Email',

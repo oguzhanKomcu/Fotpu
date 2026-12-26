@@ -1,15 +1,27 @@
-import React, { useEffect } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import Svg, { Path, G } from 'react-native-svg';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '@/types/navigation';
 import { useAuthStore } from '@/store/authStore';
-import LinearGradient from 'react-native-linear-gradient';
+import { useTranslation } from '@/store/languageStore';
+import { FotpuMark } from '@/components/common/FotpuLogo';
+import { AppColors } from '@/theme/colors';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Splash'>;
 
 export const SplashScreen: React.FC<Props> = ({ navigation }) => {
   const { initializeAuth, isAuthenticated } = useAuthStore();
+  const { t } = useTranslation();
+  const appear = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(appear, {
+      toValue: 1,
+      duration: 600,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [appear]);
 
   useEffect(() => {
     const init = async () => {
@@ -24,33 +36,16 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
     init();
   }, [initializeAuth, isAuthenticated, navigation]);
 
-  return (
-    <LinearGradient
-      colors={['#FFFDD0', '#F1E4D3', '#E3F2EF']}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.container}
-    >
-      <View className="items-center justify-center space-y-6">
-        {/* Animated Hanger Logo (Vector SVG) */}
-        <View className="w-32 h-32 items-center justify-center">
-          <Svg viewBox="0 0 100 100" width="100" height="100">
-            <G fill="none" stroke="#4a4a4a" strokeLinecap="round" strokeLinejoin="round" strokeWidth="3">
-              <Path d="M 30 55 C 30 40, 40 30, 50 30 C 60 30, 70 40, 70 55 L 85 55 L 15 55 L 30 55 Z" />
-              <Path d="M 50 30 L 50 15 Q 50 10, 55 15" />
-            </G>
-          </Svg>
-        </View>
+  const scale = appear.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] });
 
-        {/* Brand Name */}
-        <Text className="text-[#4a4a4a] text-4xl font-extrabold tracking-tight">
-          Fotpu
-        </Text>
-        <Text className="text-[#6B7280] text-sm font-medium tracking-wide">
-          Your Personal AI Stylist & Outfit Rating
-        </Text>
-      </View>
-    </LinearGradient>
+  return (
+    <View style={styles.container}>
+      <Animated.View style={[styles.center, { opacity: appear, transform: [{ scale }] }]}>
+        <FotpuMark size={96} />
+        <Text style={styles.word}>fotpu</Text>
+        <Text style={styles.tagline}>{t('auth.appTagline')}</Text>
+      </Animated.View>
+    </View>
   );
 };
 
@@ -59,5 +54,20 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: AppColors.background,
+  },
+  center: { alignItems: 'center' },
+  word: {
+    marginTop: 20,
+    fontSize: 38,
+    fontWeight: '700',
+    letterSpacing: -1,
+    color: AppColors.ink,
+  },
+  tagline: {
+    marginTop: 6,
+    fontSize: 15,
+    fontWeight: '500',
+    color: AppColors.textMuted,
   },
 });

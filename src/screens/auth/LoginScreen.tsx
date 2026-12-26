@@ -17,7 +17,7 @@ import { useAlertStore } from '@/store/alertStore';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { getLocalizedAuthError } from '@/utils/authErrorHelper';
-import Svg, { Path } from 'react-native-svg';
+import { FotpuLogo } from '@/components/common/FotpuLogo';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
@@ -90,30 +90,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           <View style={styles.cardContainer}>
             {/* Logo */}
             <View style={styles.logoRow}>
-              <Svg width="42" height="42" viewBox="0 0 24 24" fill="none">
-                <Path
-                  d="M12 2L2 7L12 12L22 7L12 2Z"
-                  stroke="#333333"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <Path
-                  d="M2 17L12 22L22 17"
-                  stroke="#333333"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <Path
-                  d="M2 12L12 17L22 12"
-                  stroke="#333333"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </Svg>
-              <Text style={styles.appTitle}>{t('auth.appTitle')}</Text>
+              <FotpuLogo size={40} />
             </View>
 
             {/* Tagline */}
@@ -238,13 +215,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
-  },
-  appTitle: {
-    fontSize: 32,
-    fontWeight: '900',
-    color: '#14161A',
-    marginLeft: 10,
-    letterSpacing: -0.5,
   },
   tagline: {
     fontSize: 22,
