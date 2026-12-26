@@ -74,7 +74,9 @@ export const OutfitCard = memo<OutfitCardProps>(({
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `Check out ${outfit.username || 'this stylist'}'s look on Fotpu: ${postLink}`,
+        message: outfit.username
+          ? t('postOptions.shareMessage', { username: outfit.username, link: postLink })
+          : t('postOptions.shareMessageAnon', { link: postLink }),
       });
     } catch (error) {
       console.error('Share error:', error);
@@ -192,7 +194,7 @@ export const OutfitCard = memo<OutfitCardProps>(({
             />
           </View>
           <Text style={styles.usernameText}>
-            {outfit.username || (outfit.userId?.startsWith('5f6de6') ? 'oguzhan57' : (outfit.userId ? `@user_${outfit.userId.substring(0, 6)}` : 'FotpuStyle'))}
+            {outfit.username || t('common.user')}
           </Text>
 
         </TouchableOpacity>

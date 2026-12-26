@@ -10,16 +10,6 @@ export interface SimpleUserProfile {
 
 const CACHE_KEY = 'fotpu_user_profiles_cache';
 
-// Known initial seeds
-const INITIAL_SEEDS: Record<string, SimpleUserProfile> = {
-  '5f6de6f1-893c-4ae0-8347-f52f3ac186e6': {
-    id: '5f6de6f1-893c-4ae0-8347-f52f3ac186e6',
-    username: 'oguzhan57',
-    fullName: 'oguzhan57',
-    userAvatarUrl: null,
-  },
-};
-
 class UserProfileCache {
   private cache: Map<string, SimpleUserProfile> = new Map();
   private pendingRequests: Map<string, Promise<SimpleUserProfile | null>> = new Map();
@@ -29,11 +19,6 @@ class UserProfileCache {
   }
 
   private init() {
-    // Seed initial known mappings
-    Object.entries(INITIAL_SEEDS).forEach(([id, prof]) => {
-      this.cache.set(id, prof);
-    });
-
     // Load persisted profiles from MMKV
     try {
       const persisted = mmkvStorage.getItem<Record<string, SimpleUserProfile>>(CACHE_KEY);
@@ -92,7 +77,7 @@ class UserProfileCache {
           const username =
             profile.username ||
             profile.fullName ||
-            (userId.startsWith('5f6de6') ? 'oguzhan57' : `user_${userId.substring(0, 6)}`);
+            `user_${userId.substring(0, 6)}`;
           const userAvatarUrl =
             profile.profilePictureUrl || (profile as any).avatarUrl || null;
 
@@ -106,17 +91,7 @@ class UserProfileCache {
           return simple;
         }
       } catch {
-        // Fallback for known oguzhan57 ID
-        if (userId.startsWith('5f6de6')) {
-          const fallback: SimpleUserProfile = {
-            id: userId,
-            username: 'oguzhan57',
-            fullName: 'oguzhan57',
-            userAvatarUrl: null,
-          };
-          this.set(userId, fallback);
-          return fallback;
-        }
+        // Profil okunamazsa çağıran yer kendi yedeğini gösterir
       } finally {
         this.pendingRequests.delete(userId);
       }

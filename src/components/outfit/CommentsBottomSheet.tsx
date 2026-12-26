@@ -62,7 +62,7 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
   };
 
   const handleReplyPress = (comment: ExtendedCommentDto) => {
-    const author = comment.username || 'User';
+    const author = comment.username || t('common.user');
     setReplyingTo({
       commentId: comment.commentId,
       username: author,
@@ -171,7 +171,7 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
                         }}
                         style={styles.usernameText}
                       >
-                        {comment.username || 'User'}{' '}
+                        {comment.username || t('common.user')}{' '}
                       </Text>
                       {comment.replyToUsername ? (
                         <Text style={styles.mentionText}>
@@ -187,7 +187,7 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
                       <Text style={styles.timeText}>{comment.timeAgo || t('common.justNow')}{comment.isEdited ? ` · ${t('comments.edited')}` : ''}</Text>
                       {(comment.likesCount ?? 0) > 0 && (
                         <Text style={styles.metaLikesText}>
-                          {comment.likesCount} {t('discover.likesCount') || 'beğeni'}
+                          {comment.likesCount} {t('discover.likesCount')}
                         </Text>
                       )}
                       <TouchableOpacity
@@ -209,8 +209,8 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
                         <View style={styles.viewRepliesLine} />
                         <Text style={styles.viewRepliesText}>
                           {expandedReplyIds.has(comment.commentId)
-                            ? (t('common.hideReplies') || 'Yanıtları gizle')
-                            : `${t('common.viewReplies') || 'Yanıtları gör'} (${Math.max(comment.replyCount || 0, comment.replies?.length || 0)})`}
+                            ? t('common.hideReplies')
+                            : `${t('common.viewReplies')} (${Math.max(comment.replyCount || 0, comment.replies?.length || 0)})`}
                         </Text>
                       </TouchableOpacity>
                     )}
@@ -245,7 +245,7 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
                                   }}
                                   style={styles.usernameText}
                                 >
-                                  {reply.username || 'User'}{' '}
+                                  {reply.username || t('common.user')}{' '}
                                 </Text>
                                 <Text style={styles.bodyText}>{reply.content}</Text>
                               </Text>
@@ -254,7 +254,7 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
                                 <Text style={styles.timeText}>{reply.timeAgo || t('common.justNow')}{reply.isEdited ? ` · ${t('comments.edited')}` : ''}</Text>
                                 {(reply.likesCount ?? 0) > 0 && (
                                   <Text style={styles.metaLikesText}>
-                                    {reply.likesCount} {t('discover.likesCount') || 'beğeni'}
+                                    {reply.likesCount} {t('discover.likesCount')}
                                   </Text>
                                 )}
                                 <TouchableOpacity
@@ -346,7 +346,7 @@ export const CommentsBottomSheet: React.FC<CommentsBottomSheetProps> = ({
           {replyingTo && (
             <View style={styles.replyingBar}>
               <Text style={styles.replyingText}>
-                {t('common.replyingTo') || 'Yanıtlanıyor:'}{' '}
+                {t('common.replyingTo')}{' '}
                 <Text style={styles.replyingUsername}>@{replyingTo.username}</Text>
               </Text>
               <TouchableOpacity

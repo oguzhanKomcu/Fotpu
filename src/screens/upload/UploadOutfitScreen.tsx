@@ -196,7 +196,7 @@ export const UploadOutfitScreen: React.FC = () => {
       } else if (!err?.response) {
         showError(t('upload.errors.network'), t('common.error'));
       } else {
-        showError(err?.response?.data?.detail || getLocalizedAuthError(err) || t('upload.errorMessage'), t('common.error'));
+        showError(getLocalizedAuthError(err) || t('upload.errorMessage'), t('common.error'));
       }
     } finally {
       abortRef.current = null;

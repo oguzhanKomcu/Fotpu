@@ -3,12 +3,12 @@ import { en } from './en';
 import { LanguageInfo, TranslationSchema } from '../types';
 
 export const supportedLanguages: LanguageInfo[] = [
-  { code: 'tr', name: 'Turkish', nativeName: 'Türkçe', flag: '🇹🇷' },
-  { code: 'en', name: 'English', nativeName: 'English', flag: '🇺🇸' },
+  { code: 'tr', name: 'Turkish', nativeName: 'Türkçe' },
+  { code: 'en', name: 'English', nativeName: 'English' },
   // Easy plug-in point for future languages:
-  // { code: 'de', name: 'German', nativeName: 'Deutsch', flag: '🇩🇪' },
-  // { code: 'fr', name: 'French', nativeName: 'Français', flag: '🇫🇷' },
-  // { code: 'es', name: 'Spanish', nativeName: 'Español', flag: '🇪🇸' },
+  // { code: 'de', name: 'German', nativeName: 'Deutsch' },
+  // { code: 'fr', name: 'French', nativeName: 'Français' },
+  // { code: 'es', name: 'Spanish', nativeName: 'Español' },
 ];
 
 export const translations: Record<string, TranslationSchema> = {

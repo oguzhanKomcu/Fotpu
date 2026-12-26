@@ -34,7 +34,7 @@ export const FollowListScreen: React.FC = () => {
 
   const initialTab = route.params?.initialTab || 'followers';
   const targetUserId = route.params?.userId || currentUser?.id || '';
-  const headerUsername = route.params?.username || profile?.username || currentUser?.username || 'Profile';
+  const headerUsername = route.params?.username || profile?.username || currentUser?.username || '';
 
   const [activeTab, setActiveTab] = useState<'followers' | 'following'>(initialTab);
   const [searchQuery, setSearchQuery] = useState('');
@@ -268,13 +268,13 @@ export const FollowListScreen: React.FC = () => {
               </View>
               <Text style={styles.emptyTitle}>
                 {activeTab === 'followers'
-                  ? 'Henüz Takipçi Yok'
-                  : 'Henüz Kimseyi Takip Etmiyorsunuz'}
+                  ? t('profile.noFollowersTitle')
+                  : t('profile.noFollowingTitle')}
               </Text>
               <Text style={styles.emptySubtitle}>
                 {activeTab === 'followers'
-                  ? 'Sizi takip eden kullanıcılar burada listelenecektir.'
-                  : 'Beğendiğiniz profilleri takip ettiğinizde burada listelenecektir.'}
+                  ? t('profile.noFollowersDesc')
+                  : t('profile.noFollowingDesc')}
               </Text>
             </View>
           }

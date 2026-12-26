@@ -548,7 +548,7 @@ export const DiscoverScreen: React.FC = () => {
                         />
                       </View>
                       <Text numberOfLines={1} style={styles.usernameText}>
-                        {item.username || 'FotpuStyle'}
+                        {item.username || t('common.user')}
                       </Text>
                     </View>
 

@@ -1,5 +1,12 @@
 import { i18n } from '@/localization/i18n';
 
+/**
+ * Sunucu mesajları şimdilik sadece Türkçe: uygulama başka bir dildeyse gösterilmez,
+ * çağıran yer kendi çevrilmiş metnine düşer.
+ */
+export const serverMessage = (message?: unknown): string | undefined =>
+  i18n.getLanguage() === 'tr' && typeof message === 'string' && message.trim().length > 0 ? message : undefined;
+
 export const getLocalizedAuthError = (error: any): string => {
   if (!error) {
     return i18n.t('auth.errors.unknownError');
@@ -23,7 +30,7 @@ export const getLocalizedAuthError = (error: any): string => {
     const first = Object.values(fieldErrors as Record<string, unknown>)
       .flat()
       .find((m): m is string => typeof m === 'string' && m.length > 0);
-    if (first) {
+    if (first && serverMessage(first)) {
       return first;
     }
   }
@@ -74,7 +81,7 @@ export const getLocalizedAuthError = (error: any): string => {
     return i18n.t('auth.errors.serverError');
   }
 
-  if (typeof rawError === 'string' && rawError.length > 0 && rawError !== 'Error') {
+  if (typeof rawError === 'string' && rawError !== 'Error' && serverMessage(rawError)) {
     return rawError;
   }
 

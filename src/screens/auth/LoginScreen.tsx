@@ -75,7 +75,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
       await loginWithGoogle(outcome.idToken);
     } catch (err: any) {
       console.log('[Google Login Error]:', err?.code, err?.message, JSON.stringify(err?.response?.data));
-      const message = err?.response?.data?.message || getLocalizedAuthError(err);
+      const message = getLocalizedAuthError(err);
       setServerError(message);
       showError(message, t('common.error'));
     }

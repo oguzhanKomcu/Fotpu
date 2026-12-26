@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { WeeklyThemeDto } from '@/types/post';
 import { themeTitle, themeDesc } from '@/utils/themes';
 import { formatRemaining } from '@/utils/countdown';
+import { appLocale } from '@/utils/timeAgo';
 import { HashIcon, ClockIcon, ChevronRightIcon } from '@/components/common/Icons';
 
 /**
@@ -21,7 +22,7 @@ export const ThemeCard: React.FC<{
       <View style={styles.topRow}>
         <View style={styles.label}>
           <HashIcon size={12} color="#F2C14E" strokeWidth={2.6} />
-          <Text style={styles.labelText}>{t('themes.badge').toLocaleUpperCase('tr-TR')}</Text>
+          <Text style={styles.labelText}>{t('themes.badge').toLocaleUpperCase(appLocale())}</Text>
         </View>
         <ChevronRightIcon size={18} color="rgba(255,255,255,0.7)" />
       </View>

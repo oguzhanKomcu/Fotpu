@@ -134,7 +134,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         error.response?.data?.detail ||
         error.response?.data?.message ||
         error.message ||
-        'Giriş yapılamadı';
+        i18n.t('auth.errors.unknownError');
       set({ error: message, isLoading: false });
       throw error;
     }
@@ -146,7 +146,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const response = await authService.googleLogin(idToken);
       finishSignIn(set, await startSession(response));
     } catch (error: any) {
-      set({ error: error.response?.data?.message || error.message || 'Google ile giriş yapılamadı', isLoading: false });
+      set({ error: error.response?.data?.message || error.message || i18n.t('auth.googleSignInFailed'), isLoading: false });
       throw error;
     }
   },
@@ -166,7 +166,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         error.response?.data?.detail ||
         error.response?.data?.message ||
         error.message ||
-        'Kayıt olunamadı';
+        i18n.t('auth.errors.unknownError');
       set({ error: message, isLoading: false });
       throw error;
     }

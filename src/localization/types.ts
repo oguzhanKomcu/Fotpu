@@ -4,11 +4,20 @@ export interface LanguageInfo {
   code: string;
   name: string;
   nativeName: string;
-  flag: string;
 }
 
 export interface TranslationSchema {
   common: {
+    thousands: string;
+    millions: string;
+    back: string;
+    user: string;
+    close: string;
+    minutesAgo: string;
+    hoursAgo: string;
+    daysAgo: string;
+    commentSaveError: string;
+    profileLoadError: string;
     tabHome: string;
     tabDiscover: string;
     tabShare: string;
@@ -50,6 +59,7 @@ export interface TranslationSchema {
     hideReplies: string;
   };
   auth: {
+    googleSignInFailed: string;
     appTitle: string;
     appTagline: string;
     continueWithGoogle: string;
@@ -279,6 +289,10 @@ export interface TranslationSchema {
     edited: string;
   };
   profile: {
+    noFollowersTitle: string;
+    noFollowersDesc: string;
+    noFollowingTitle: string;
+    noFollowingDesc: string;
     postsTab: string;
     savedTab: string;
     savedPrivateHint: string;
@@ -320,23 +334,18 @@ export interface TranslationSchema {
   };
   settings: {
     title: string;
+    editProfile: string;
     preferences: string;
-    notifications: string;
-    notificationsDesc: string;
-    darkMode: string;
-    darkModeDesc: string;
     language: string;
-    languageDesc: string;
-    selectLanguage: string;
-    accountSecurity: string;
-    changePassword: string;
-    privacyPolicy: string;
-    termsOfService: string;
+    about: string;
+    version: string;
     logout: string;
     logoutConfirmTitle: string;
     logoutConfirmMessage: string;
   };
   postOptions: {
+    shareMessage: string;
+    shareMessageAnon: string;
     edit: string;
     editTitle: string;
     descriptionPlaceholder: string;
