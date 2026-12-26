@@ -353,7 +353,7 @@ export const ProfileScreen: React.FC = () => {
           {/* Style Score Badge */}
           <View style={styles.scoreBadge}>
             <View style={styles.scoreStar}>
-              <StarIcon size={14} color="#D99A06" />
+              <StarIcon size={14} color="#F4603F" />
             </View>
             <Text style={styles.scoreText}>
               {t('profile.totalStyleScore')}: {(activeUser?.userScore ?? 0).toLocaleString()}
@@ -638,7 +638,7 @@ const styles = StyleSheet.create({
   scoreBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEF3C7',
+    backgroundColor: '#FFEDE7',
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 20,
@@ -650,7 +650,7 @@ const styles = StyleSheet.create({
   scoreText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#92400E',
+    color: '#A8361F',
   },
   badgesBox: {
     alignSelf: 'stretch',
