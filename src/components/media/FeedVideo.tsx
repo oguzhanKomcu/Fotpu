@@ -3,6 +3,7 @@ import { StyleSheet, View, Text, TouchableOpacity, ActivityIndicator } from 'rea
 import Video from 'react-native-video';
 import { FotpuImage, normalizeImageUri } from '../common/FotpuImage';
 import { formatDuration } from '@/services/media/mediaRules';
+import { PlayIcon, VolumeIcon } from '../common/Icons';
 
 interface FeedVideoProps {
   uri: string;
@@ -66,8 +67,15 @@ export const FeedVideo = memo<FeedVideoProps>(({ uri, posterUri, placeholderColo
       ) : null}
 
       <View style={styles.badges} pointerEvents="none">
-        {durationSeconds ? <Text style={styles.badge}>▶ {formatDuration(durationSeconds)}</Text> : null}
-        <Text style={styles.badge}>{muted ? '🔇' : '🔊'}</Text>
+        {durationSeconds ? (
+          <View style={styles.badge}>
+            <PlayIcon size={10} />
+            <Text style={styles.badgeText}>{formatDuration(durationSeconds)}</Text>
+          </View>
+        ) : null}
+        <View style={styles.badge}>
+          <VolumeIcon size={14} muted={muted} />
+        </View>
       </View>
     </View>
   );
@@ -77,10 +85,12 @@ const styles = StyleSheet.create({
   hidden: { opacity: 0 },
   center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
   badges: { position: 'absolute', right: 12, bottom: 12, flexDirection: 'row', gap: 6 },
+  badgeText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   badge: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 24,
     backgroundColor: 'rgba(20,22,26,0.7)',
     paddingHorizontal: 8,
     paddingVertical: 4,

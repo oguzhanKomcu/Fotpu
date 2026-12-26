@@ -15,6 +15,7 @@ import { useTranslation } from '@/store/languageStore';
 import { useAlertStore } from '@/store/alertStore';
 import { useNavigation } from '@react-navigation/native';
 import { SupportedLanguage } from '@/localization/types';
+import { CheckIcon } from '@/components/common/Icons';
 
 export const SettingsScreen: React.FC = () => {
   const navigation = useNavigation();
@@ -166,7 +167,7 @@ export const SettingsScreen: React.FC = () => {
                         <Text style={styles.modalLangSub}>{lang.name}</Text>
                       </View>
                     </View>
-                    {isSelected && <Text style={styles.checkIcon}>✓</Text>}
+                    {isSelected && <CheckIcon size={18} color="#0F8B7E" />}
                   </TouchableOpacity>
                 );
               })}

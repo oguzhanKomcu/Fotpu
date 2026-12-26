@@ -24,6 +24,7 @@ import { userProfileCache } from '@/services/cache/userProfileCache';
 import { UserProfileDto } from '@/types/user';
 import { ExtendedPostDto } from '@/services/mock/testData';
 import Svg, { Path } from 'react-native-svg';
+import { StarIcon, LockIcon, BookmarkIcon, CameraIcon } from '@/components/common/Icons';
 import { useOutfitStore } from '@/store/outfitStore';
 
 export const ProfileScreen: React.FC = () => {
@@ -338,7 +339,9 @@ export const ProfileScreen: React.FC = () => {
 
           {/* Style Score Badge */}
           <View style={styles.scoreBadge}>
-            <Text style={styles.scoreStar}>⭐</Text>
+            <View style={styles.scoreStar}>
+              <StarIcon size={14} color="#D99A06" />
+            </View>
             <Text style={styles.scoreText}>
               {t('profile.totalStyleScore')}: {(activeUser?.userScore ?? 0).toLocaleString()}
             </Text>
@@ -409,7 +412,10 @@ export const ProfileScreen: React.FC = () => {
               })}
             </View>
             {showSaved ? (
-              <Text style={styles.savedHint}>🔒 {t('profile.savedPrivateHint')}</Text>
+              <View style={styles.savedHintRow}>
+                <LockIcon size={12} color="#6B7280" />
+                <Text style={styles.savedHint}>{t('profile.savedPrivateHint')}</Text>
+              </View>
             ) : null}
           </View>
         ) : (
@@ -423,7 +429,9 @@ export const ProfileScreen: React.FC = () => {
         <View style={styles.gridContainer}>
           {activePosts.length === 0 ? (
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyIcon}>{showSaved ? '🔖' : '📷'}</Text>
+              <View style={styles.emptyIcon}>
+                {showSaved ? <BookmarkIcon size={40} color="#B8BCC4" strokeWidth={1.6} /> : <CameraIcon size={40} color="#B8BCC4" strokeWidth={1.6} />}
+              </View>
               <Text style={styles.emptyText}>
                 {showSaved
                   ? (isSavedLoading ? t('common.loading') : t('profile.noSavedYet'))
@@ -449,7 +457,9 @@ export const ProfileScreen: React.FC = () => {
                     {item.description || 'Gönderi'}
                   </Text>
                   <View style={styles.gridRatingRow}>
-                    <Text style={styles.gridRatingStar}>⭐</Text>
+                    <View style={styles.gridRatingStar}>
+                      <StarIcon size={11} color="#E8A33D" />
+                    </View>
                     <Text style={styles.gridRatingText}>
                       {item.totalVotes && item.totalVotes > 0
                         ? `${(item.averageRating || 0).toFixed(1)} / 10 (${item.totalVotes})`
@@ -602,8 +612,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   scoreStar: {
-    fontSize: 14,
-    marginRight: 4,
+    marginRight: 5,
   },
   scoreText: {
     fontSize: 13,
@@ -658,6 +667,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#6B7280',
     textAlign: 'center',
+  },
+  savedHintRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
     paddingTop: 10,
     backgroundColor: '#F7F6F3',
   },
@@ -697,7 +712,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emptyIcon: {
-    fontSize: 40,
     marginBottom: 8,
   },
   emptyText: {
@@ -737,8 +751,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   gridRatingStar: {
-    fontSize: 11,
-    marginRight: 2,
+    marginRight: 3,
   },
   gridRatingText: {
     fontSize: 11,

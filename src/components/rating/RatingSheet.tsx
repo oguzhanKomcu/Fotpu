@@ -255,9 +255,7 @@ export const RatingSheet: React.FC<RatingSheetProps> = ({ visible, post, onSubmi
             </View>
             <View style={styles.communityScoreRow}>
               <Text style={[styles.communityScore, { color: avgTier.color }]}>{average ? average.toFixed(1) : '–'}</Text>
-              <Text style={styles.communityTier}>
-                {avgTier.emoji} {t(avgTier.labelKey as any)}
-              </Text>
+              <Text style={[styles.communityTier, { color: avgTier.color }]}>{t(avgTier.labelKey as any)}</Text>
             </View>
             {summaryLoading ? (
               <ActivityIndicator color={AppColors.primary} style={{ marginTop: 8 }} />

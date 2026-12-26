@@ -28,6 +28,7 @@ import { RULES, AUDIENCE, Audience } from '@/constants/rules';
 import { PickedMedia, validatePickedMedia, isVideoMedia, formatDuration, feedAspectRatio } from '@/services/media/mediaRules';
 import { prepareMediaForUpload, MediaPrepareError } from '@/services/media/mediaPreparer';
 import { parseTags, hashtagsInText, SUGGESTED_TAGS } from '@/utils/tags';
+import { CheckIcon } from '@/components/common/Icons';
 
 type Phase = 'idle' | 'preparing' | 'uploading' | 'done' | 'error';
 /** İki adımlı akış: önce medya, sonra açıklama/etiket/kitle (Instagram'daki gibi). */
@@ -373,9 +374,8 @@ export const UploadOutfitScreen: React.FC = () => {
                   disabled={busy}
                   style={[styles.chip, on && styles.chipActive]}
                 >
-                  <Text style={[styles.chipText, on && styles.chipTextActive]}>
-                    {on ? '✓ ' : ''}#{tag}
-                  </Text>
+                  {on ? <CheckIcon size={13} color="#FFFFFF" strokeWidth={3} /> : null}
+                  <Text style={[styles.chipText, on && styles.chipTextActive]}>#{tag}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -610,6 +610,9 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 12, color: AppColors.danger, marginTop: 6 },
   chipsRow: { gap: 8, paddingTop: 12, paddingRight: 16 },
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 999,

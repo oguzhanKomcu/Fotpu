@@ -19,6 +19,7 @@ import { postService } from '@/services/api/postService';
 import { FotpuImage } from '@/components/common/FotpuImage';
 import { LeaderboardDto, LeaderboardEntryDto, LeaderboardPeriod } from '@/types/post';
 import { AppColors } from '@/theme/colors';
+import { TrophyIcon, CrownIcon, ClockIcon, StarIcon, TrendingUpIcon, FlagIcon } from '@/components/common/Icons';
 
 const MEDAL = ['#E9B93C', '#A8B0BA', '#C98A55'];
 
@@ -111,10 +112,16 @@ export const LeaderboardScreen: React.FC = () => {
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <StatusBar barStyle="dark-content" backgroundColor={AppColors.background} />
       <View style={styles.header}>
-        <Text style={styles.title}>🏆 {t('leaderboard.title')}</Text>
+        <View style={styles.titleRow}>
+          <View style={styles.titleBadge}>
+            <TrophyIcon size={20} color="#B8860B" filled />
+          </View>
+          <Text style={styles.title}>{t('leaderboard.title')}</Text>
+        </View>
         {data && data.period === period ? (
           <View style={styles.timerPill}>
-            <Text style={styles.timerText}>⏳ {formatRemaining(resetsAt - now, t)}</Text>
+            <ClockIcon size={14} color={AppColors.inkSoft} />
+            <Text style={styles.timerText}>{formatRemaining(resetsAt - now, t)}</Text>
           </View>
         ) : null}
       </View>
@@ -141,6 +148,7 @@ export const LeaderboardScreen: React.FC = () => {
       >
         {myBest ? (
           <TouchableOpacity activeOpacity={0.85} onPress={() => openPost(myBest)} style={styles.meBanner}>
+            <TrendingUpIcon size={18} color={AppColors.primaryDark} />
             <Text style={styles.meBannerText}>{t('leaderboard.youAreRank', { rank: myBest.rank })}</Text>
           </TouchableOpacity>
         ) : null}
@@ -156,7 +164,9 @@ export const LeaderboardScreen: React.FC = () => {
           </View>
         ) : entries.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyIcon}>🏁</Text>
+            <View style={styles.emptyIcon}>
+              <FlagIcon size={30} color={AppColors.primary} />
+            </View>
             <Text style={styles.emptyTitle}>{t('leaderboard.emptyTitle')}</Text>
             <Text style={styles.emptyHint}>{t('leaderboard.emptyHint', { min: data?.minVotes ?? 2 })}</Text>
             <TouchableOpacity onPress={() => navigation.navigate('UploadOutfit')} style={styles.emptyBtn}>
@@ -189,7 +199,10 @@ export const LeaderboardScreen: React.FC = () => {
                     <Text style={styles.rowCaption} numberOfLines={1}>{e.post.description}</Text>
                   </View>
                   <View style={styles.rowScore}>
-                    <Text style={styles.rowAvg}>★ {e.post.averageRating.toFixed(1)}</Text>
+                    <View style={styles.scoreLine}>
+                      <StarIcon size={14} color="#E9B93C" />
+                      <Text style={styles.rowAvg}>{e.post.averageRating.toFixed(1)}</Text>
+                    </View>
                     <Text style={styles.rowVotes}>{t('leaderboard.votes', { count: e.post.totalVotes })}</Text>
                   </View>
                 </TouchableOpacity>
@@ -214,7 +227,11 @@ const PodiumItem: React.FC<{
   const color = MEDAL[entry.rank - 1] ?? AppColors.border;
   return (
     <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={[styles.podiumSlot, first && styles.podiumFirst]}>
-      {first ? <Text style={styles.crown}>👑</Text> : null}
+      {first ? (
+        <View style={styles.crown}>
+          <CrownIcon size={26} color={MEDAL[0]} />
+        </View>
+      ) : null}
       <View style={[styles.podiumImgWrap, { borderColor: color }, first && styles.podiumImgFirst]}>
         <FotpuImage uri={entry.post.thumbnailUrl || entry.post.mediaUrl} placeholderColor={entry.post.placeholderColor} style={StyleSheet.absoluteFill} />
         <View style={[styles.medal, { backgroundColor: color }]}>
@@ -225,7 +242,10 @@ const PodiumItem: React.FC<{
         @{entry.post.username || '—'}
       </Text>
       {isMine ? <Text style={styles.podiumMine}>{t('leaderboard.you')}</Text> : null}
-      <Text style={styles.podiumAvg}>★ {entry.post.averageRating.toFixed(1)}</Text>
+      <View style={[styles.scoreLine, styles.podiumScore]}>
+        <StarIcon size={15} color="#E9B93C" />
+        <Text style={styles.podiumAvg}>{entry.post.averageRating.toFixed(1)}</Text>
+      </View>
       <Text style={styles.podiumVotes}>{t('leaderboard.votes', { count: entry.post.totalVotes })}</Text>
     </TouchableOpacity>
   );
@@ -241,8 +261,10 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 12,
   },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  titleBadge: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#FBF1D3', alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 26, fontWeight: '800', color: AppColors.ink, letterSpacing: -0.5 },
-  timerPill: { backgroundColor: AppColors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: AppColors.border },
+  timerPill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: AppColors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: AppColors.border },
   timerText: { fontSize: 12, fontWeight: '700', color: AppColors.inkSoft },
   segment: { flexDirection: 'row', marginHorizontal: 16, backgroundColor: AppColors.surfaceMuted, borderRadius: 14, padding: 4 },
   segmentItem: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
@@ -251,13 +273,15 @@ const styles = StyleSheet.create({
   segmentTextOn: { color: '#FFFFFF' },
   content: { padding: 16, paddingBottom: 32 },
   loader: { marginTop: 60 },
-  meBanner: { backgroundColor: AppColors.primarySoft, borderRadius: 14, padding: 12, marginBottom: 12, alignItems: 'center' },
+  meBanner: { flexDirection: 'row', gap: 8, justifyContent: 'center', backgroundColor: AppColors.primarySoft, borderRadius: 14, padding: 12, marginBottom: 12, alignItems: 'center' },
   meBannerText: { color: AppColors.primaryDark, fontWeight: '800', fontSize: 14 },
 
   podium: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 4, marginBottom: 18 },
   podiumSlot: { width: '31%', alignItems: 'center' },
   podiumFirst: { marginBottom: 14 },
-  crown: { fontSize: 22, marginBottom: 2 },
+  crown: { marginBottom: 4 },
+  scoreLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  podiumScore: { marginTop: 2 },
   podiumImgWrap: { width: '100%', aspectRatio: 4 / 5, borderRadius: 18, borderWidth: 3, overflow: 'hidden', backgroundColor: AppColors.surfaceMuted },
   podiumImgFirst: { borderWidth: 4 },
   medal: {
@@ -273,7 +297,7 @@ const styles = StyleSheet.create({
   medalText: { color: '#FFFFFF', fontWeight: '900', fontSize: 13 },
   podiumUser: { marginTop: 8, fontSize: 13, fontWeight: '800', color: AppColors.ink, maxWidth: '100%' },
   podiumMine: { fontSize: 11, fontWeight: '800', color: AppColors.primary },
-  podiumAvg: { marginTop: 2, fontSize: 15, fontWeight: '800', color: AppColors.ink },
+  podiumAvg: { fontSize: 15, fontWeight: '800', color: AppColors.ink },
   podiumVotes: { fontSize: 11, color: AppColors.textMuted },
 
   row: {
@@ -299,7 +323,7 @@ const styles = StyleSheet.create({
   footnote: { fontSize: 11, color: AppColors.textSubtle, textAlign: 'center', marginTop: 12, lineHeight: 16 },
 
   empty: { alignItems: 'center', paddingTop: 60, paddingHorizontal: 24, gap: 8 },
-  emptyIcon: { fontSize: 44 },
+  emptyIcon: { width: 64, height: 64, borderRadius: 20, backgroundColor: AppColors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   emptyTitle: { fontSize: 17, fontWeight: '800', color: AppColors.ink, textAlign: 'center' },
   emptyHint: { fontSize: 13, color: AppColors.textMuted, textAlign: 'center', lineHeight: 19 },
   emptyBtn: { marginTop: 10, backgroundColor: AppColors.ink, borderRadius: 14, paddingHorizontal: 20, paddingVertical: 12 },

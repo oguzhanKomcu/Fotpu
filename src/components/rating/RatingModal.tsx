@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useTranslation } from '@/store/languageStore';
 import Svg, { Path } from 'react-native-svg';
+import { StarIcon } from '@/components/common/Icons';
 
 interface RatingModalProps {
   visible: boolean;
@@ -108,7 +109,9 @@ export const RatingModal: React.FC<RatingModalProps> = ({
 
           {/* Big Score Display */}
           <View style={styles.scoreDisplayBox}>
-            <Text style={styles.starIcon}>★</Text>
+            <View style={styles.starIcon}>
+              <StarIcon size={28} color="#E8A33D" />
+            </View>
             <Text style={styles.scoreNumber}>{selectedScore.toFixed(1)}</Text>
             <Text style={styles.maxScore}>/ 10</Text>
           </View>

@@ -29,6 +29,7 @@ import { postService } from '@/services/api/postService';
 import { HashtagDto, HashtagSort } from '@/types/post';
 import { AUDIENCE, Audience } from '@/constants/rules';
 import { parseTags } from '@/utils/tags';
+import { StarIcon, CheckIcon } from '@/components/common/Icons';
 
 export const DiscoverScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -531,7 +532,7 @@ export const DiscoverScreen: React.FC = () => {
 
                     {/* Rating Pill Badge */}
                     <View style={styles.ratingBadge}>
-                      <Text style={styles.starIcon}>★</Text>
+                      <StarIcon size={11} color="#E8A33D" />
                       <Text style={styles.ratingText}>{ratingScore}</Text>
                     </View>
                   </View>
@@ -647,7 +648,7 @@ const AudienceSheet: React.FC<{
           return (
             <TouchableOpacity key={String(o.key)} style={styles.sheetRow} onPress={() => onSelect(o.key)}>
               <Text style={[styles.sheetRowText, on && styles.sheetRowTextOn]}>{o.label}</Text>
-              {on ? <Text style={styles.sheetCheck}>✓</Text> : null}
+              {on ? <CheckIcon size={18} color="#0F8B7E" /> : null}
             </TouchableOpacity>
           );
         })}

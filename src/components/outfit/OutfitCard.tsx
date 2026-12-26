@@ -16,6 +16,7 @@ import { ImageViewerModal } from '../common/ImageViewerModal';
 import { useTranslation } from '@/store/languageStore';
 import { useAuthStore } from '@/store/authStore';
 import Svg, { Path } from 'react-native-svg';
+import { StarIcon, PencilIcon } from '@/components/common/Icons';
 
 interface OutfitCardProps {
   outfit: ExtendedPostDto;
@@ -297,6 +298,7 @@ export const OutfitCard = memo<OutfitCardProps>(({
                 myTier ? { backgroundColor: myTier.color, borderColor: myTier.color } : styles.ratingPillDefault,
               ]}
             >
+              {myTier && outfit.userRating != null ? null : <StarIcon size={13} color="#0F8B7E" filled={false} strokeWidth={2.2} />}
               <Text
                 style={[
                   styles.ratingPillText,
@@ -305,15 +307,16 @@ export const OutfitCard = memo<OutfitCardProps>(({
               >
                 {/* Puan verilmediyse davet, verildiyse kendi puanı + düzenle işareti (dokununca güncellenir) */}
                 {myTier && outfit.userRating != null
-                  ? `${t('discover.yourRatingShort', { score: formatScore(outfit.userRating) })}  ✎`
-                  : `☆ ${t('discover.rateButtonText')}`}
+                  ? t('discover.yourRatingShort', { score: formatScore(outfit.userRating) })
+                  : t('discover.rateButtonText')}
               </Text>
+              {myTier && outfit.userRating != null ? <PencilIcon size={12} color="#FFFFFF" /> : null}
             </TouchableOpacity>
           ) : null}
 
           {avgTier ? (
             <TouchableOpacity activeOpacity={0.8} onPress={() => onRatePress(outfit)} style={styles.starScoreBox}>
-              <Text style={[styles.starIcon, { color: avgTier.color }]}>★</Text>
+              <StarIcon size={16} color={avgTier.color} />
               <Text style={styles.starScoreNumber}>{ratingScore.toFixed(1)}</Text>
             </TouchableOpacity>
           ) : null}
@@ -512,6 +515,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   ratingPill: {
+    flexDirection: 'row',
+    gap: 5,
     paddingHorizontal: 16,
     paddingVertical: 6,
     borderRadius: 16,
