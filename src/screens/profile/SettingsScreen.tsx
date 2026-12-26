@@ -1,31 +1,59 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  Switch,
-  Modal,
-  StyleSheet,
-  StatusBar,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, TouchableOpacity, ScrollView, Modal, Pressable, StyleSheet, StatusBar } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { ProfileStackParamList } from '@/types/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { useTranslation } from '@/store/languageStore';
 import { useAlertStore } from '@/store/alertStore';
-import { useNavigation } from '@react-navigation/native';
 import { SupportedLanguage } from '@/localization/types';
-import { CheckIcon } from '@/components/common/Icons';
+import { FotpuImage } from '@/components/common/FotpuImage';
+import { BackButton, BACK_BUTTON_SIZE } from '@/components/common/BackButton';
+import { CheckIcon, ChevronRightIcon, GlobeIcon, InfoIcon, LogOutIcon, UserIcon } from '@/components/common/Icons';
+import { AppColors } from '@/theme/colors';
+import { version as appVersion } from '../../../package.json';
+
+const AVATAR = 52;
+
+type RowProps = {
+  icon: React.ReactNode;
+  label: string;
+  value?: string;
+  onPress?: () => void;
+  showChevron?: boolean;
+  last?: boolean;
+};
+
+/** Gruplu listenin tek satırı: solda ikon, ortada etiket, sağda değer ve/veya ok. */
+const SettingsRow: React.FC<RowProps> = ({ icon, label, value, onPress, showChevron = !!onPress, last }) => (
+  <TouchableOpacity activeOpacity={onPress ? 0.6 : 1} disabled={!onPress} onPress={onPress} style={styles.row}>
+    <View style={styles.rowIcon}>{icon}</View>
+    <View style={[styles.rowBody, !last && styles.rowDivider]}>
+      <Text style={styles.rowLabel} numberOfLines={1}>
+        {label}
+      </Text>
+      {value ? (
+        <Text style={styles.rowValue} numberOfLines={1}>
+          {value}
+        </Text>
+      ) : null}
+      {showChevron ? <ChevronRightIcon size={18} color={AppColors.textSubtle} /> : null}
+    </View>
+  </TouchableOpacity>
+);
 
 export const SettingsScreen: React.FC = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<ProfileStackParamList>>();
+  const insets = useSafeAreaInsets();
+  const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
   const { t, currentLanguage, setLanguage, supportedLanguages } = useTranslation();
   const { showAlert } = useAlertStore();
+  const [languageOpen, setLanguageOpen] = useState(false);
 
-  const [isPushEnabled, setIsPushEnabled] = useState(true);
-  const [isDarkMode, setIsDarkMode] = useState(false);
-  const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
+  const activeLanguage = supportedLanguages.find((l) => l.code === currentLanguage);
+  const displayName = user?.fullName?.trim() || user?.username || '';
 
   const handleLogout = () => {
     showAlert({
@@ -40,148 +68,99 @@ export const SettingsScreen: React.FC = () => {
 
   const handleSelectLanguage = (code: SupportedLanguage) => {
     setLanguage(code);
-    setIsLanguageModalVisible(false);
+    setLanguageOpen(false);
   };
 
-  const activeLangInfo = supportedLanguages.find((l) => l.code === currentLanguage);
+  const iconColor = AppColors.inkSoft;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-      {/* Header */}
+      <StatusBar barStyle="dark-content" backgroundColor={AppColors.background} />
       <View style={styles.header}>
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => navigation.goBack()}
-          style={styles.backBtn}
-        >
-          <Text style={styles.backIcon}>←</Text>
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>{t('settings.title')}</Text>
-        <View style={styles.placeholderBox} />
+        <View style={styles.headerSpacer} />
       </View>
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        style={styles.scrollContainer}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {/* Section: Preferences */}
-        <Text style={styles.sectionHeader}>{t('settings.preferences')}</Text>
-        <View style={styles.cardBox}>
-          {/* Language Selector */}
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => setIsLanguageModalVisible(true)}
-            style={styles.settingRow}
-          >
-            <View>
-              <Text style={styles.settingLabel}>{t('settings.language')}</Text>
-              <Text style={styles.settingSubLabel}>{t('settings.languageDesc')}</Text>
-            </View>
-            <View style={styles.langBadge}>
-              <Text style={styles.flagText}>{activeLangInfo?.flag}</Text>
-              <Text style={styles.langText}>{activeLangInfo?.nativeName}</Text>
-            </View>
-          </TouchableOpacity>
-
-          {/* Push Notifications */}
-          <View style={styles.settingRow}>
-            <View>
-              <Text style={styles.settingLabel}>{t('settings.notifications')}</Text>
-              <Text style={styles.settingSubLabel}>{t('settings.notificationsDesc')}</Text>
-            </View>
-            <Switch
-              value={isPushEnabled}
-              onValueChange={setIsPushEnabled}
-              trackColor={{ false: '#D1D5DB', true: '#6C4CF5' }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
-
-          {/* Dark Mode */}
-          <View style={[styles.settingRow, styles.lastRow]}>
-            <View>
-              <Text style={styles.settingLabel}>{t('settings.darkMode')}</Text>
-              <Text style={styles.settingSubLabel}>{t('settings.darkModeDesc')}</Text>
-            </View>
-            <Switch
-              value={isDarkMode}
-              onValueChange={setIsDarkMode}
-              trackColor={{ false: '#D1D5DB', true: '#6C4CF5' }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
-        </View>
-
-        {/* Section: Account & Security */}
-        <Text style={styles.sectionHeader}>{t('settings.accountSecurity')}</Text>
-        <View style={styles.cardBox}>
-          <TouchableOpacity style={styles.menuRow}>
-            <Text style={styles.menuText}>{t('settings.changePassword')}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.menuRow}>
-            <Text style={styles.menuText}>{t('settings.privacyPolicy')}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.menuRow, styles.lastRow]}>
-            <Text style={styles.menuText}>{t('settings.termsOfService')}</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Logout Button */}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        {/* Hesap kartı */}
         <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={handleLogout}
-          style={styles.logoutBtn}
+          activeOpacity={0.7}
+          onPress={() => navigation.navigate('EditProfile')}
+          accessibilityRole="button"
+          accessibilityLabel={t('settings.editProfile')}
+          style={styles.accountCard}
         >
-          <Text style={styles.logoutBtnText}>{t('settings.logout')}</Text>
+          <View style={styles.avatar}>
+            {user?.profilePictureUrl ? (
+              <FotpuImage uri={user.profilePictureUrl} style={styles.avatarImage} />
+            ) : (
+              <UserIcon size={24} color={AppColors.textSubtle} />
+            )}
+          </View>
+          <View style={styles.accountText}>
+            <Text style={styles.accountName} numberOfLines={1}>
+              {displayName}
+            </Text>
+            {user?.username ? (
+              <Text style={styles.accountHandle} numberOfLines={1}>
+                @{user.username}
+              </Text>
+            ) : null}
+          </View>
+          <ChevronRightIcon size={18} color={AppColors.textSubtle} />
         </TouchableOpacity>
+
+        <Text style={styles.sectionTitle}>{t('settings.preferences')}</Text>
+        <View style={styles.group}>
+          <SettingsRow
+            icon={<GlobeIcon size={20} color={iconColor} />}
+            label={t('settings.language')}
+            value={activeLanguage?.nativeName}
+            onPress={() => setLanguageOpen(true)}
+            last
+          />
+        </View>
+
+        <Text style={styles.sectionTitle}>{t('settings.about')}</Text>
+        <View style={styles.group}>
+          <SettingsRow icon={<InfoIcon size={20} color={iconColor} />} label={t('settings.version')} value={appVersion} last />
+        </View>
+
+        <View style={[styles.group, styles.logoutGroup]}>
+          <SettingsRow
+            icon={<LogOutIcon size={20} color={AppColors.danger} />}
+            label={t('settings.logout')}
+            onPress={handleLogout}
+            showChevron={false}
+            last
+          />
+        </View>
       </ScrollView>
 
-      {/* Language Selection Modal */}
-      <Modal
-        visible={isLanguageModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setIsLanguageModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>{t('settings.selectLanguage')}</Text>
-
-            <View style={styles.langList}>
-              {supportedLanguages.map((lang) => {
-                const isSelected = currentLanguage === lang.code;
-                return (
-                  <TouchableOpacity
-                    key={lang.code}
-                    activeOpacity={0.7}
-                    onPress={() => handleSelectLanguage(lang.code)}
-                    style={[
-                      styles.langOption,
-                      isSelected && styles.langOptionSelected,
-                    ]}
-                  >
-                    <View style={styles.langLeft}>
-                      <Text style={styles.modalFlag}>{lang.flag}</Text>
-                      <View>
-                        <Text style={styles.modalLangName}>{lang.nativeName}</Text>
-                        <Text style={styles.modalLangSub}>{lang.name}</Text>
-                      </View>
-                    </View>
-                    {isSelected && <CheckIcon size={18} color="#6C4CF5" />}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={() => setIsLanguageModalVisible(false)}
-              style={styles.cancelBtn}
-            >
-              <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
-            </TouchableOpacity>
+      {/* Dil seçimi: alttan açılan sayfa */}
+      <Modal visible={languageOpen} transparent animationType="slide" statusBarTranslucent onRequestClose={() => setLanguageOpen(false)}>
+        <Pressable style={styles.sheetBackdrop} onPress={() => setLanguageOpen(false)} />
+        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <View style={styles.sheetHandle} />
+          <Text style={styles.sheetTitle}>{t('settings.language')}</Text>
+          <View style={styles.sheetList}>
+            {supportedLanguages.map((lang, i) => {
+              const selected = lang.code === currentLanguage;
+              return (
+                <TouchableOpacity
+                  key={lang.code}
+                  activeOpacity={0.6}
+                  onPress={() => handleSelectLanguage(lang.code)}
+                  style={[styles.langRow, i < supportedLanguages.length - 1 && styles.rowDivider]}
+                >
+                  <View style={styles.langText}>
+                    <Text style={[styles.langName, selected && styles.langNameSelected]}>{lang.nativeName}</Text>
+                  </View>
+                  {selected ? <CheckIcon size={20} color={AppColors.primary} strokeWidth={2.6} /> : null}
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
       </Modal>
@@ -190,207 +169,71 @@ export const SettingsScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
+  safeArea: { flex: 1, backgroundColor: AppColors.background },
   header: {
     height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
-    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
   },
-  backBtn: {
-    width: 38,
-    height: 38,
+  headerTitle: { fontSize: 17, fontWeight: '700', color: AppColors.ink },
+  headerSpacer: { width: BACK_BUTTON_SIZE },
+  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 40 },
+
+  accountCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    backgroundColor: AppColors.surface,
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 8,
+  },
+  avatar: {
+    width: AVATAR,
+    height: AVATAR,
+    borderRadius: AVATAR / 2,
+    backgroundColor: AppColors.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
-  backIcon: {
-    fontSize: 22,
-    color: '#14161A',
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#14161A',
-  },
-  placeholderBox: {
-    width: 38,
-  },
-  scrollContainer: {
-    flex: 1,
-    backgroundColor: '#F7F7FB',
-  },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingVertical: 20,
-  },
-  sectionHeader: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#888888',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+  avatarImage: { width: AVATAR, height: AVATAR },
+  accountText: { flex: 1 },
+  accountName: { fontSize: 16, fontWeight: '700', color: AppColors.ink },
+  accountHandle: { fontSize: 13, color: AppColors.textMuted, marginTop: 2 },
+
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: AppColors.textMuted,
+    marginTop: 22,
     marginBottom: 8,
     marginLeft: 4,
   },
-  cardBox: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    marginBottom: 24,
-    borderWidth: 1,
-    borderColor: '#F0F0F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
+  group: { backgroundColor: AppColors.surface, borderRadius: 16, overflow: 'hidden' },
+  logoutGroup: { marginTop: 28 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, minHeight: 54 },
+  rowIcon: { width: 24, alignItems: 'center', marginRight: 14 },
+  rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingRight: 14, gap: 8 },
+  rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: AppColors.border },
+  rowLabel: { flex: 1, fontSize: 15.5, fontWeight: '500', color: AppColors.ink },
+  rowValue: { fontSize: 15, color: AppColors.textMuted, maxWidth: '50%' },
+
+  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(20,22,26,0.4)' },
+  sheet: {
+    backgroundColor: AppColors.surface,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    paddingHorizontal: 20,
+    paddingTop: 10,
   },
-  settingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
-  },
-  lastRow: {
-    borderBottomWidth: 0,
-  },
-  settingLabel: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#14161A',
-  },
-  settingSubLabel: {
-    fontSize: 12,
-    color: '#888888',
-    marginTop: 2,
-  },
-  langBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#EFEBFF',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-    gap: 6,
-  },
-  flagText: {
-    fontSize: 14,
-  },
-  langText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#6C4CF5',
-  },
-  menuRow: {
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
-  },
-  menuText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#14161A',
-  },
-  logoutBtn: {
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: '#FEE2E2',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
-    marginBottom: 32,
-    borderWidth: 1,
-    borderColor: '#FECACA',
-  },
-  logoutBtnText: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#DC2626',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 360,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.2,
-    shadowRadius: 20,
-    elevation: 8,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: '#14161A',
-    textAlign: 'center',
-    marginBottom: 16,
-  },
-  langList: {
-    gap: 10,
-    marginBottom: 16,
-  },
-  langOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    backgroundColor: '#F9FAFB',
-  },
-  langOptionSelected: {
-    borderColor: '#6C4CF5',
-    backgroundColor: '#EFEBFF',
-  },
-  langLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  modalFlag: {
-    fontSize: 24,
-  },
-  modalLangName: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#14161A',
-  },
-  modalLangSub: {
-    fontSize: 12,
-    color: '#888888',
-  },
-  checkIcon: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: '#6C4CF5',
-  },
-  cancelBtn: {
-    paddingVertical: 12,
-    borderRadius: 14,
-    backgroundColor: '#F3F4F6',
-    alignItems: 'center',
-  },
-  cancelBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#555555',
-  },
+  sheetHandle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: AppColors.border, marginBottom: 14 },
+  sheetTitle: { fontSize: 17, fontWeight: '700', color: AppColors.ink, marginBottom: 6 },
+  sheetList: { marginBottom: 8 },
+  langRow: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingVertical: 10 },
+  langText: { flex: 1 },
+  langName: { fontSize: 16, fontWeight: '500', color: AppColors.ink },
+  langNameSelected: { fontWeight: '700' },
 });

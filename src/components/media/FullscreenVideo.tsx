@@ -5,6 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { normalizeImageUri } from '../common/FotpuImage';
 import { PlayIcon, VolumeIcon } from '../common/Icons';
+import { i18n } from '@/localization/i18n';
 
 interface FullscreenVideoProps {
   visible: boolean;
@@ -73,7 +74,7 @@ export const FullscreenVideo: React.FC<FullscreenVideoProps> = ({ visible, uri, 
         ) : null}
 
         <View style={[styles.topBar, { top: insets.top + 8 }]}>
-          <Pressable onPress={onClose} hitSlop={10} style={styles.roundBtn} accessibilityLabel="close">
+          <Pressable onPress={onClose} hitSlop={10} style={styles.roundBtn} accessibilityLabel={i18n.t('common.close')}>
             <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
               <Path d="M18 6L6 18M6 6l12 12" stroke="#FFFFFF" strokeWidth={2.4} strokeLinecap="round" />
             </Svg>

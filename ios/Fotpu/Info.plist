@@ -4,6 +4,11 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>tr</string>
+	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Fotpu</string>
 	<key>CFBundleExecutable</key>
@@ -25,19 +30,13 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 
-	<!-- Hardware Permissions: Camera -->
+	<!-- Permission texts: English base here, Turkish in tr.lproj/InfoPlist.strings -->
 	<key>NSCameraUsageDescription</key>
-	<string>Fotpu, kombin fotoğraflarınızı doğrudan çekip paylaşabilmeniz ve AI stil analizi yapabilmeniz için kameranıza erişim ister.</string>
-
-	<!-- Hardware Permissions: Photo Library & Save -->
+	<string>Fotpu uses the camera so you can take photos and videos to share.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Fotpu uses the microphone to record sound with your videos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Fotpu, galerinizden kıyafet ve kombin fotoğraflarını seçip yüklemeniz için fotoğraf arşivinize erişim izni gerektirir.</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Fotpu, beğendiğiniz ve AI ile oluşturulmuş kombin kartlarını cihazınıza kaydetmek için izin ister.</string>
-
-	<!-- Hardware Permissions: Location -->
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Fotpu, bulunduğunuz bölgedeki hava durumuna ve mevsime uygun kombin önerileri sunabilmek için konumunuza erişir.</string>
+	<string>Fotpu needs access to your photos so you can pick photos and videos to share.</string>
 
 	<!-- Background Modes for FCM Push Notifications -->
 	<key>UIBackgroundModes</key>

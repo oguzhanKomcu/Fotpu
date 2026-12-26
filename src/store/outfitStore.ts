@@ -15,6 +15,8 @@ import { RULES, Audience } from '@/constants/rules';
 import { prefetchImages } from '@/components/common/FotpuImage';
 import { PreparedMedia } from '@/services/media/mediaPreparer';
 import { i18n } from '@/localization/i18n';
+import { formatTimeAgo } from '@/utils/timeAgo';
+import { serverMessage } from '@/utils/authErrorHelper';
 
 interface OutfitState {
   feedItems: ExtendedPostDto[];
@@ -521,7 +523,7 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
       else userRatings[postId] = previous;
       mmkvStorage.setItem(ratingsKey, userRatings);
       alertService.error(
-        error?.response?.data?.detail || error?.response?.data?.message || i18n.t('common.error'),
+        serverMessage(error?.response?.data?.detail || error?.response?.data?.message) || i18n.t('common.error'),
         i18n.t('common.error')
       );
     }
@@ -540,7 +542,7 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
       const result = await ratingService.removeRating(postId);
       patchPostEverywhere(set, postId, (p) => ({ ...p, averageRating: result.averageRating, totalVotes: result.totalVotes, userRating: undefined }));
     } catch (error: any) {
-      alertService.error(error?.response?.data?.detail || i18n.t('common.error'), i18n.t('common.error'));
+      alertService.error(serverMessage(error?.response?.data?.detail) || i18n.t('common.error'), i18n.t('common.error'));
     }
   },
 
@@ -569,7 +571,7 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
     const newComment: ExtendedCommentDto = {
       commentId: `c_${Date.now()}`,
       userId: currentUser.id,
-      username: currentUser.username || currentUser.fullName || 'Benim Profilim',
+      username: currentUser.username || currentUser.fullName || i18n.t('common.user'),
       userAvatarUrl:
         currentUser.profilePictureUrl ||
         (currentUser as any).avatarUrl ||
@@ -671,11 +673,9 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
       } catch (err: any) {
         console.log('[OutfitStore] Create comment error:', err);
         const errMsg =
-          err.response?.data?.detail ||
-          err.response?.data?.message ||
-          err.response?.data?.title ||
-          'Yorum kaydedilemedi. Lütfen tekrar deneyin.';
-        alertService.error(errMsg, 'Hata');
+          serverMessage(err.response?.data?.detail || err.response?.data?.message || err.response?.data?.title) ||
+          i18n.t('common.commentSaveError');
+        alertService.error(errMsg, i18n.t('common.error'));
       }
     }
   },
@@ -692,18 +692,6 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
       const items = Array.isArray(raw) ? raw : [];
       const currentUser = useAuthStore.getState().user;
 
-      const formatTimeAgo = (dateStr?: string) => {
-        if (!dateStr) return 'şimdi';
-        const now = Date.now();
-        const past = new Date(dateStr).getTime();
-        const diffMins = Math.floor((now - past) / (1000 * 60));
-        if (diffMins < 1) return 'şimdi';
-        if (diffMins < 60) return `${diffMins}d`;
-        const diffHours = Math.floor(diffMins / 60);
-        if (diffHours < 24) return `${diffHours}s`;
-        const diffDays = Math.floor(diffHours / 24);
-        return `${diffDays}g`;
-      };
 
       const commentLikesKey = getUserCommentLikesKey(currentUser?.id);
       const storedLikes =
@@ -731,8 +719,8 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
           replyCount,
           parentCommentId: c.parentCommentId || null,
           username: isMe
-            ? (currentUser.username || currentUser.fullName || 'Benim Profilim')
-            : (c.username || cachedAuthor?.username || (c.userId?.startsWith('5f6de6') ? 'oguzhan57' : (c.userId ? `user_${c.userId.substring(0, 6)}` : 'FotpuStyle'))),
+            ? (currentUser.username || currentUser.fullName || i18n.t('common.user'))
+            : (c.username || cachedAuthor?.username || i18n.t('common.user')),
           userAvatarUrl: isMe
             ? (currentUser.profilePictureUrl || (currentUser as any).avatarUrl)
             : (c.profilePictureUrl || cachedAuthor?.userAvatarUrl || c.userAvatarUrl || null),
@@ -850,18 +838,6 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
           commentLikesKey
         ) || {};
 
-      const formatTimeAgo = (dateStr?: string) => {
-        if (!dateStr) return 'şimdi';
-        const now = Date.now();
-        const past = new Date(dateStr).getTime();
-        const diffMins = Math.floor((now - past) / (1000 * 60));
-        if (diffMins < 1) return 'şimdi';
-        if (diffMins < 60) return `${diffMins}d`;
-        const diffHours = Math.floor(diffMins / 60);
-        if (diffHours < 24) return `${diffHours}s`;
-        const diffDays = Math.floor(diffHours / 24);
-        return `${diffDays}g`;
-      };
 
       const mappedReplies: ExtendedCommentDto[] = items.map((c) => {
         const isMe = currentUser && c.userId === currentUser.id;
@@ -870,8 +846,8 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
         return {
           ...c,
           username: isMe
-            ? (currentUser.username || currentUser.fullName || 'Benim Profilim')
-            : (c.username || cachedAuthor?.username || (c.userId?.startsWith('5f6de6') ? 'oguzhan57' : (c.userId ? `user_${c.userId.substring(0, 6)}` : 'FotpuStyle'))),
+            ? (currentUser.username || currentUser.fullName || i18n.t('common.user'))
+            : (c.username || cachedAuthor?.username || i18n.t('common.user')),
           userAvatarUrl: isMe
             ? (currentUser.profilePictureUrl || (currentUser as any).avatarUrl)
             : (c.profilePictureUrl || cachedAuthor?.userAvatarUrl || c.userAvatarUrl || null),

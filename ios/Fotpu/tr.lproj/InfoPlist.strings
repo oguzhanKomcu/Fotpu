@@ -1,0 +1,4 @@
+/* İzin metinleri (Türkçe) */
+NSCameraUsageDescription = "Fotpu, paylaşmak istediğin fotoğraf ve videoları çekebilmen için kamerayı kullanır.";
+NSMicrophoneUsageDescription = "Fotpu, videolarının sesini kaydedebilmek için mikrofonu kullanır.";
+NSPhotoLibraryUsageDescription = "Fotpu, paylaşmak istediğin fotoğraf ve videoları seçebilmen için galerine erişir.";

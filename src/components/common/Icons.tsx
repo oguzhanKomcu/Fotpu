@@ -164,3 +164,38 @@ export const SendIcon: React.FC<IconProps> = ({ size = 20, color = AppColors.ink
     <Path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" {...line(color, strokeWidth)} />
   </Svg>
 );
+
+/** Geri: belirgin ok (gövde + uç); başlıklardaki geri düğmesinde kullanılır */
+export const ArrowLeftIcon: React.FC<IconProps> = ({ size = 22, color = AppColors.ink, strokeWidth = 2.4 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M20 12H4.5M10.5 5.5L4 12l6.5 6.5" {...line(color, strokeWidth)} />
+  </Svg>
+);
+
+export const UserIcon: React.FC<IconProps> = ({ size = 20, color = AppColors.ink, strokeWidth = 2 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx="12" cy="8" r="4" {...line(color, strokeWidth)} />
+    <Path d="M4 20.5c1.4-3.6 4.4-5.5 8-5.5s6.6 1.9 8 5.5" {...line(color, strokeWidth)} />
+  </Svg>
+);
+
+export const GlobeIcon: React.FC<IconProps> = ({ size = 20, color = AppColors.ink, strokeWidth = 2 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx="12" cy="12" r="9" {...line(color, strokeWidth)} />
+    <Path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" {...line(color, strokeWidth)} />
+  </Svg>
+);
+
+export const InfoIcon: React.FC<IconProps> = ({ size = 20, color = AppColors.ink, strokeWidth = 2 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx="12" cy="12" r="9" {...line(color, strokeWidth)} />
+    <Path d="M12 11v5.5M12 7.6v.1" {...line(color, strokeWidth)} />
+  </Svg>
+);
+
+export const LogOutIcon: React.FC<IconProps> = ({ size = 20, color = AppColors.ink, strokeWidth = 2 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4" {...line(color, strokeWidth)} />
+    <Path d="M10 8l-4 4 4 4M6 12h10" {...line(color, strokeWidth)} />
+  </Svg>
+);

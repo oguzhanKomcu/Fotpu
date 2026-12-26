@@ -15,6 +15,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useUserStore } from '@/store/userStore';
 import { useAuthStore } from '@/store/authStore';
 import { useTranslation } from '@/store/languageStore';
+import { i18n } from '@/localization/i18n';
+import { appLocale } from '@/utils/timeAgo';
 import { FotpuImage } from '@/components/common/FotpuImage';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -199,7 +201,7 @@ export const ProfileScreen: React.FC = () => {
 
   const activeUser = isMe ? (myProfile || currentUser) : (otherProfile || {
     id: targetUserId || '',
-    username: route.params?.username || 'user',
+    username: route.params?.username || '',
     fullName: null,
     profilePictureUrl: null,
     createdAt: '',
@@ -473,9 +475,9 @@ export const ProfileScreen: React.FC = () => {
 };
 
 const formatCount = (n: number): string => {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
-  if (n >= 10_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, '')}B`;
-  return n.toLocaleString('tr-TR');
+  if (n >= 1_000_000) return i18n.t('common.millions', { count: (n / 1_000_000).toFixed(1).replace(/\.0$/, '') });
+  if (n >= 10_000) return i18n.t('common.thousands', { count: (n / 1_000).toFixed(1).replace(/\.0$/, '') });
+  return n.toLocaleString(appLocale());
 };
 
 const GRID_PAD = 12;

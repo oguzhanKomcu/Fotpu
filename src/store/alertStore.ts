@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { i18n } from '@/localization/i18n';
 
 export type AlertType = 'error' | 'warning' | 'success' | 'info';
 
@@ -118,8 +119,8 @@ export const alertService = {
       type: options.type || 'warning',
       title: options.title,
       message: options.message,
-      confirmText: options.confirmText || 'Evet',
-      cancelText: options.cancelText || 'Vazgeç',
+      confirmText: options.confirmText || i18n.t('common.yes'),
+      cancelText: options.cancelText || i18n.t('common.cancel'),
       onConfirm: options.onConfirm,
       onCancel: options.onCancel,
     }),

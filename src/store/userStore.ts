@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { i18n } from '@/localization/i18n';
 import { UserProfileDto } from '@/types/user';
 import { PostDto } from '@/types/post';
 import { ExtendedPostDto } from '@/services/mock/testData';
@@ -57,7 +58,7 @@ export const useUserStore = create<UserState>((set) => ({
 
       set({ profile, isLoading: false });
     } catch (error: any) {
-      set({ error: error.message || 'Profil yüklenemedi', isLoading: false });
+      set({ error: i18n.t('common.profileLoadError'), isLoading: false });
     }
   },
 
@@ -86,8 +87,8 @@ export const useUserStore = create<UserState>((set) => ({
           const cachedAuthor = userProfileCache.get(item.userId);
 
           const username = isCurrentUser
-            ? (currentUser.username || currentUser.fullName || 'Benim Profilim')
-            : (cachedAuthor?.username || item.username || (item.userId?.startsWith('5f6de6') ? 'oguzhan57' : (item.userId ? `user_${item.userId.substring(0, 6)}` : 'FotpuStyle')));
+            ? (currentUser.username || currentUser.fullName || i18n.t('common.user'))
+            : (cachedAuthor?.username || item.username || i18n.t('common.user'));
 
           const userAvatarUrl = isCurrentUser
             ? (currentUser.profilePictureUrl || (currentUser as any).avatarUrl)

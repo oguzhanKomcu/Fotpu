@@ -5,6 +5,7 @@ import {
   statusCodes,
 } from '@react-native-google-signin/google-signin';
 import { ENV } from '@/config/env';
+import { i18n } from '@/localization/i18n';
 
 export type GoogleSignInOutcome =
   | { kind: 'success'; idToken: string }
@@ -38,7 +39,7 @@ export const signInWithGoogle = async (): Promise<GoogleSignInOutcome> => {
     }
     const idToken = response.data.idToken;
     if (!idToken) {
-      throw new Error('Google ID token alınamadı.');
+      throw new Error(i18n.t('auth.googleSignInFailed'));
     }
     return { kind: 'success', idToken };
   } catch (error) {
