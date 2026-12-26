@@ -343,9 +343,12 @@ export const ImageViewerModal: React.FC<ImageViewerModalProps> = ({
               },
             ]}
           >
+            {/* Tam ekranda resim kırpılmaz: oranı ne olursa olsun tamamı ekrana sığar */}
             <FotpuImage
               uri={imageUrl}
               style={styles.image}
+              resizeMode="contain"
+              placeholderColor="#000000"
             />
           </Animated.View>
         </View>
@@ -391,9 +394,7 @@ const styles = StyleSheet.create({
   },
   imageWrapper: {
     width: SCREEN_WIDTH,
-    height: SCREEN_WIDTH * 1.33,
-    maxWidth: SCREEN_WIDTH,
-    maxHeight: SCREEN_HEIGHT * 0.85,
+    height: SCREEN_HEIGHT,
   },
   image: {
     width: '100%',
