@@ -164,14 +164,8 @@ export const OutfitCard = memo<OutfitCardProps>(({
     }, 250);
   };
 
-  const handleSaveDescription = async (description: string) => {
-    try {
-      await updatePostDescription(outfit.id, description);
-    } catch (error) {
-      alertService.error(t('postOptions.updateError'));
-      throw error;
-    }
-  };
+  // Hata olursa fırlatır; menü açık kalır ve hatayı kendi içinde gösterir
+  const handleSaveDescription = (description: string) => updatePostDescription(outfit.id, description);
 
   const commentsCount = outfit.commentsCount || (outfit.comments?.length || 0);
   const ratingScore = normalizeRating(outfit.averageRating);

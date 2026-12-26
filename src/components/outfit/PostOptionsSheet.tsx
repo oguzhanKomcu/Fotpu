@@ -43,12 +43,14 @@ export const PostOptionsSheet: React.FC<PostOptionsSheetProps> = ({
   const [mode, setMode] = useState<'menu' | 'edit'>('menu');
   const [draft, setDraft] = useState(description ?? '');
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     if (visible) {
       setMode('menu');
       setDraft(description ?? '');
       setIsSaving(false);
+      setSaveError(null);
     }
   }, [visible, description]);
 
@@ -74,11 +76,13 @@ export const PostOptionsSheet: React.FC<PostOptionsSheetProps> = ({
   const handleSave = async () => {
     if (isSaving) return;
     setIsSaving(true);
+    setSaveError(null);
     try {
       await onSaveDescription(draft.trim());
       onClose();
     } catch {
       setIsSaving(false);
+      setSaveError(t('postOptions.updateError'));
     }
   };
 
@@ -122,6 +126,7 @@ export const PostOptionsSheet: React.FC<PostOptionsSheetProps> = ({
                 style={styles.input}
                 textAlignVertical="top"
               />
+              {saveError ? <Text style={styles.saveError}>{saveError}</Text> : null}
               <Text style={styles.counter}>
                 {draft.length}/{RULES.posts.descriptionMaxLength}
               </Text>
@@ -199,6 +204,7 @@ const styles = StyleSheet.create({
     color: AppColors.ink,
     backgroundColor: AppColors.background,
   },
+  saveError: { marginTop: 8, fontSize: 13, color: AppColors.danger },
   counter: { alignSelf: 'flex-end', fontSize: 12, color: AppColors.textMuted, marginTop: 6 },
   editActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
   editBtn: { flex: 1, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

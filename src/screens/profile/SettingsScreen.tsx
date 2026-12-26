@@ -95,6 +95,7 @@ export const SettingsScreen: React.FC = () => {
               value={isPushEnabled}
               onValueChange={setIsPushEnabled}
               trackColor={{ false: '#D1D5DB', true: '#6C4CF5' }}
+              thumbColor="#FFFFFF"
             />
           </View>
 
@@ -108,6 +109,7 @@ export const SettingsScreen: React.FC = () => {
               value={isDarkMode}
               onValueChange={setIsDarkMode}
               trackColor={{ false: '#D1D5DB', true: '#6C4CF5' }}
+              thumbColor="#FFFFFF"
             />
           </View>
         </View>
