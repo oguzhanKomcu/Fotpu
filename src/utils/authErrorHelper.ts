@@ -19,6 +19,12 @@ export const moderationMessage = (error: any): string | undefined => {
   return undefined;
 };
 
+/** Yüklenen görsel sunucunun görsel denetimine takıldıysa true (aynı dosyayı tekrar denemek anlamsız). */
+export const isMediaBlocked = (error: any): boolean => {
+  const data = error?.response?.data;
+  return (data?.code ?? data?.Code) === 'MEDIA_BLOCKED';
+};
+
 export const getLocalizedAuthError = (error: any): string => {
   if (!error) {
     return i18n.t('auth.errors.unknownError');

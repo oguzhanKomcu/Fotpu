@@ -23,9 +23,9 @@ import { useTranslation } from '@/store/languageStore';
 import { useAlertStore } from '@/store/alertStore';
 import { FotpuImage } from '@/components/common/FotpuImage';
 import { PermissionService } from '@/services/permissions/permissionService';
-import { getLocalizedAuthError } from '@/utils/authErrorHelper';
+import { getLocalizedAuthError, isMediaBlocked } from '@/utils/authErrorHelper';
 import { AppColors } from '@/theme/colors';
-import { RULES, AUDIENCE, Audience } from '@/constants/rules';
+import { RULES, AUDIENCE } from '@/constants/rules';
 import { PickedMedia, validatePickedMedia, isVideoMedia, formatDuration, feedAspectRatio } from '@/services/media/mediaRules';
 import { prepareMediaForUpload, MediaPrepareError } from '@/services/media/mediaPreparer';
 import { parseTags, hashtagsInText, SUGGESTED_TAGS } from '@/utils/tags';
@@ -57,7 +57,6 @@ export const UploadOutfitScreen: React.FC = () => {
   // Haftalık temaya katılırken temanın etiketi hazır seçili gelir
   const route = useRoute<RouteProp<RootStackParamList, 'UploadOutfit'>>();
   const [tagInput, setTagInput] = useState(route.params?.initialTag ? `#${route.params.initialTag}` : '');
-  const [audience, setAudience] = useState<Audience>(AUDIENCE.unisex);
   const [phase, setPhase] = useState<Phase>('idle');
   const [progress, setProgress] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -73,12 +72,6 @@ export const UploadOutfitScreen: React.FC = () => {
   };
   const isVideo = media ? isVideoMedia(media) : false;
   const busy = phase === 'preparing' || phase === 'uploading';
-
-  const audienceTabs: Array<{ key: Audience; label: string }> = [
-    { key: AUDIENCE.unisex, label: t('upload.audienceUnisex') },
-    { key: AUDIENCE.women, label: t('upload.audienceWomen') },
-    { key: AUDIENCE.men, label: t('upload.audienceMen') },
-  ];
 
   // Android geri tuşu: detaydaysa medya adımına döner, yükleme sırasında ekranı kapatmaz.
   useEffect(() => {
@@ -178,7 +171,7 @@ export const UploadOutfitScreen: React.FC = () => {
       setPhase('uploading');
       setProgress(0);
       await createOutfitPost(
-        { description: description.trim(), media: prepared, audience, tags },
+        { description: description.trim(), media: prepared, audience: AUDIENCE.unisex, tags },
         (p) => setProgress(p),
         controller.signal
       );
@@ -188,6 +181,15 @@ export const UploadOutfitScreen: React.FC = () => {
     } catch (err: any) {
       if (controller.signal.aborted || err?.name === 'CanceledError') {
         setPhase('idle');
+        return;
+      }
+      if (isMediaBlocked(err)) {
+        // Aynı görseli tekrar denemek işe yaramaz: medya adımına dön, başka görsel seçilsin
+        setPhase('idle');
+        setProgress(0);
+        setMedia(null);
+        setStep('media');
+        showError(getLocalizedAuthError(err), t('common.error'));
         return;
       }
       setPhase('error');
@@ -384,25 +386,6 @@ export const UploadOutfitScreen: React.FC = () => {
             })}
           </ScrollView>
 
-          <View style={styles.divider} />
-
-          {/* Kimin için: isteğe bağlı, varsayılan Herkes. Keşfet'teki Kadın/Erkek süzgeci bunu kullanır. */}
-          <Text style={styles.sectionLabel}>{t('upload.audience')}</Text>
-          <View style={styles.segment}>
-            {audienceTabs.map((tab) => {
-              const selected = audience === tab.key;
-              return (
-                <TouchableOpacity
-                  key={tab.key}
-                  onPress={() => setAudience(tab.key)}
-                  disabled={busy}
-                  style={[styles.segmentItem, selected && styles.segmentItemActive]}
-                >
-                  <Text style={[styles.segmentText, selected && styles.segmentTextActive]}>{tab.label}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
         </ScrollView>
 
         {/* Sabit alt çubuk: paylaş ya da ilerleme */}
@@ -626,18 +609,6 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: AppColors.primary, borderColor: AppColors.primary },
   chipText: { fontSize: 13, fontWeight: '700', color: AppColors.inkSoft },
   chipTextActive: { color: '#FFFFFF' },
-  segment: { flexDirection: 'row', backgroundColor: AppColors.surfaceMuted, borderRadius: 14, padding: 4 },
-  segmentItem: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
-  segmentItemActive: {
-    backgroundColor: AppColors.surface,
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
-  },
-  segmentText: { fontSize: 14, fontWeight: '700', color: AppColors.textMuted },
-  segmentTextActive: { color: AppColors.ink },
   footer: {
     paddingHorizontal: 16,
     paddingTop: 10,
