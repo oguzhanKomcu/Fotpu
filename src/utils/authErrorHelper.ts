@@ -7,9 +7,32 @@ import { i18n } from '@/localization/i18n';
 export const serverMessage = (message?: unknown): string | undefined =>
   i18n.getLanguage() === 'tr' && typeof message === 'string' && message.trim().length > 0 ? message : undefined;
 
+/**
+ * Moderasyon hataları (uygunsuz metin ya da görsel) sabit bir kodla gelir;
+ * bu sayede mesaj her dilde doğru gösterilir. Başka bir hataysa undefined.
+ */
+export const moderationMessage = (error: any): string | undefined => {
+  const data = error?.response?.data;
+  const code = data?.code ?? data?.Code;
+  if (code === 'CONTENT_BLOCKED') return i18n.t('moderation.contentBlocked');
+  if (code === 'MEDIA_BLOCKED') return i18n.t('moderation.mediaBlocked');
+  return undefined;
+};
+
+/** Yüklenen görsel sunucunun görsel denetimine takıldıysa true (aynı dosyayı tekrar denemek anlamsız). */
+export const isMediaBlocked = (error: any): boolean => {
+  const data = error?.response?.data;
+  return (data?.code ?? data?.Code) === 'MEDIA_BLOCKED';
+};
+
 export const getLocalizedAuthError = (error: any): string => {
   if (!error) {
     return i18n.t('auth.errors.unknownError');
+  }
+
+  const moderation = moderationMessage(error);
+  if (moderation) {
+    return moderation;
   }
 
   // Network / Connection Error

@@ -361,6 +361,21 @@ export interface TranslationSchema {
     updated: string;
     deleteError: string;
     updateError: string;
+    report: string;
+    reportTitle: string;
+    reportSubtitle: string;
+    reasonSpam: string;
+    reasonNudity: string;
+    reasonViolence: string;
+    reasonHarassment: string;
+    reasonHateSpeech: string;
+    reasonOther: string;
+    reported: string;
+    reportError: string;
+  };
+  moderation: {
+    contentBlocked: string;
+    mediaBlocked: string;
   };
 }
 

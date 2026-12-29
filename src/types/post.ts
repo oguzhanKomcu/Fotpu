@@ -53,6 +53,17 @@ export interface PostDtoPagedListResult {
   value?: PostDtoPagedList | null;
 }
 
+/** Şikayet sebebi; sayılar backend'deki ReportReason ile aynı. */
+export const REPORT_REASONS = {
+  spam: 0,
+  nudity: 1,
+  violence: 2,
+  harassment: 3,
+  hateSpeech: 4,
+  other: 5,
+} as const;
+export type ReportReason = (typeof REPORT_REASONS)[keyof typeof REPORT_REASONS];
+
 export interface UpdatePostRequest {
   description?: string | null;
   tags?: string[] | null;

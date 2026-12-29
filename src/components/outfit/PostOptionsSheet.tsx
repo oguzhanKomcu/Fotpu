@@ -14,23 +14,37 @@ import {
 import { useTranslation } from '@/store/languageStore';
 import { AppColors } from '@/theme/colors';
 import { RULES } from '@/constants/rules';
-import { LinkIcon, PencilIcon, SendIcon, TrashIcon } from '@/components/common/Icons';
+import { ChevronRightIcon, FlagIcon, LinkIcon, PencilIcon, SendIcon, TrashIcon } from '@/components/common/Icons';
+import { REPORT_REASONS, ReportReason } from '@/types/post';
+import { moderationMessage } from '@/utils/authErrorHelper';
+import { TranslationKey } from '@/localization/types';
 
-export type PostOption = 'edit' | 'delete' | 'copyLink' | 'share';
+export type PostOption = 'edit' | 'report' | 'delete' | 'copyLink' | 'share';
+
+const REASON_LABELS: { reason: ReportReason; label: TranslationKey }[] = [
+  { reason: REPORT_REASONS.nudity, label: 'postOptions.reasonNudity' },
+  { reason: REPORT_REASONS.violence, label: 'postOptions.reasonViolence' },
+  { reason: REPORT_REASONS.harassment, label: 'postOptions.reasonHarassment' },
+  { reason: REPORT_REASONS.hateSpeech, label: 'postOptions.reasonHateSpeech' },
+  { reason: REPORT_REASONS.spam, label: 'postOptions.reasonSpam' },
+  { reason: REPORT_REASONS.other, label: 'postOptions.reasonOther' },
+];
 
 interface PostOptionsSheetProps {
   visible: boolean;
   isOwnPost: boolean;
   description?: string | null;
   onClose: () => void;
-  onSelect: (option: Exclude<PostOption, 'edit'>) => void;
+  onSelect: (option: Exclude<PostOption, 'edit' | 'report'>) => void;
   /** Düzenleme kaydedilince çağrılır; hata olursa reddedilmeli (sayfa açık kalır). */
   onSaveDescription: (description: string) => Promise<void>;
+  /** Şikayet gönderilince çağrılır; hata olursa reddedilmeli (sayfa açık kalır). */
+  onReport: (reason: ReportReason) => Promise<void>;
 }
 
 type Row = { key: PostOption; label: string; icon: React.ReactNode; danger?: boolean };
 
-/** Gönderi kartındaki ••• menüsü: sahibine düzenle/sil, herkese bağlantı kopyala/paylaş. */
+/** Gönderi kartındaki ••• menüsü: sahibine düzenle/sil, başkalarına şikayet et, herkese bağlantı kopyala/paylaş. */
 export const PostOptionsSheet: React.FC<PostOptionsSheetProps> = ({
   visible,
   isOwnPost,
@@ -38,9 +52,12 @@ export const PostOptionsSheet: React.FC<PostOptionsSheetProps> = ({
   onClose,
   onSelect,
   onSaveDescription,
+  onReport,
 }) => {
   const { t } = useTranslation();
-  const [mode, setMode] = useState<'menu' | 'edit'>('menu');
+  const [mode, setMode] = useState<'menu' | 'edit' | 'report'>('menu');
+  const [reportingReason, setReportingReason] = useState<ReportReason | null>(null);
+  const [reportError, setReportError] = useState<string | null>(null);
   const [draft, setDraft] = useState(description ?? '');
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -51,6 +68,8 @@ export const PostOptionsSheet: React.FC<PostOptionsSheetProps> = ({
       setDraft(description ?? '');
       setIsSaving(false);
       setSaveError(null);
+      setReportingReason(null);
+      setReportError(null);
     }
   }, [visible, description]);
 
@@ -62,16 +81,31 @@ export const PostOptionsSheet: React.FC<PostOptionsSheetProps> = ({
     { key: 'share', label: t('postOptions.share'), icon: <SendIcon size={20} color={AppColors.ink} /> },
     ...(isOwnPost
       ? [{ key: 'delete' as const, label: t('postOptions.delete'), icon: <TrashIcon size={20} color={AppColors.danger} />, danger: true }]
-      : []),
+      : [{ key: 'report' as const, label: t('postOptions.report'), icon: <FlagIcon size={20} color={AppColors.danger} />, danger: true }]),
   ];
 
   const handleRow = (key: PostOption) => {
-    if (key === 'edit') {
-      setMode('edit');
+    if (key === 'edit' || key === 'report') {
+      setMode(key);
       return;
     }
     onSelect(key);
   };
+
+  const handleReport = async (reason: ReportReason) => {
+    if (reportingReason !== null) return;
+    setReportingReason(reason);
+    setReportError(null);
+    try {
+      await onReport(reason);
+      onClose();
+    } catch {
+      setReportingReason(null);
+      setReportError(t('postOptions.reportError'));
+    }
+  };
+
+  const isBusy = isSaving || reportingReason !== null;
 
   const handleSave = async () => {
     if (isSaving) return;
@@ -80,9 +114,9 @@ export const PostOptionsSheet: React.FC<PostOptionsSheetProps> = ({
     try {
       await onSaveDescription(draft.trim());
       onClose();
-    } catch {
+    } catch (error) {
       setIsSaving(false);
-      setSaveError(t('postOptions.updateError'));
+      setSaveError(moderationMessage(error) ?? t('postOptions.updateError'));
     }
   };
 
@@ -91,7 +125,7 @@ export const PostOptionsSheet: React.FC<PostOptionsSheetProps> = ({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Pressable style={styles.backdrop} onPress={isSaving ? undefined : onClose} />
+        <Pressable style={styles.backdrop} onPress={isBusy ? undefined : onClose} />
         <View style={styles.sheet}>
           <View style={styles.handle} />
 
@@ -112,6 +146,37 @@ export const PostOptionsSheet: React.FC<PostOptionsSheetProps> = ({
                 <Text style={styles.cancelText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
             </>
+          ) : mode === 'report' ? (
+            <View style={styles.editBox}>
+              <Text style={styles.editTitle}>{t('postOptions.reportTitle')}</Text>
+              <Text style={styles.reportSubtitle}>{t('postOptions.reportSubtitle')}</Text>
+              {REASON_LABELS.map(({ reason, label }) => (
+                <TouchableOpacity
+                  key={reason}
+                  activeOpacity={0.6}
+                  disabled={reportingReason !== null}
+                  onPress={() => handleReport(reason)}
+                  style={styles.reasonRow}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.reasonText}>{t(label)}</Text>
+                  {reportingReason === reason ? (
+                    <ActivityIndicator size="small" color={AppColors.textMuted} />
+                  ) : (
+                    <ChevronRightIcon size={18} color={AppColors.textMuted} />
+                  )}
+                </TouchableOpacity>
+              ))}
+              {reportError ? <Text style={styles.saveError}>{reportError}</Text> : null}
+              <TouchableOpacity
+                activeOpacity={0.7}
+                disabled={reportingReason !== null}
+                onPress={() => setMode('menu')}
+                style={styles.cancelBtn}
+              >
+                <Text style={styles.cancelText}>{t('common.cancel')}</Text>
+              </TouchableOpacity>
+            </View>
           ) : (
             <View style={styles.editBox}>
               <Text style={styles.editTitle}>{t('postOptions.editTitle')}</Text>
@@ -193,6 +258,16 @@ const styles = StyleSheet.create({
   cancelText: { fontSize: 15, fontWeight: '700', color: AppColors.ink },
   editBox: { paddingHorizontal: 4, paddingTop: 4 },
   editTitle: { fontSize: 17, fontWeight: '700', color: AppColors.ink, marginBottom: 12 },
+  reportSubtitle: { fontSize: 13, lineHeight: 18, color: AppColors.textMuted, marginTop: -6, marginBottom: 8 },
+  reasonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: AppColors.border,
+  },
+  reasonText: { fontSize: 15, fontWeight: '500', color: AppColors.ink },
   input: {
     minHeight: 110,
     maxHeight: 220,
