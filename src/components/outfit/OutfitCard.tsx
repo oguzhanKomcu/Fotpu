@@ -22,6 +22,7 @@ import RNClipboard, { type ClipboardStatic } from 'react-native/Libraries/Compon
 import { PostOptionsSheet } from './PostOptionsSheet';
 import { useOutfitStore } from '@/store/outfitStore';
 import { alertService } from '@/store/alertStore';
+import { ReportReason } from '@/types/post';
 
 interface OutfitCardProps {
   outfit: ExtendedPostDto;
@@ -66,6 +67,7 @@ export const OutfitCard = memo<OutfitCardProps>(({
   const [toastIcon, setToastIcon] = useState<'bookmark' | 'check'>('bookmark');
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
   const deletePost = useOutfitStore((s) => s.deletePost);
+  const reportPost = useOutfitStore((s) => s.reportPost);
   const updatePostDescription = useOutfitStore((s) => s.updatePostDescription);
   const toastOpacity = useRef(new Animated.Value(0)).current;
   const toastTranslateY = useRef(new Animated.Value(8)).current;
@@ -168,6 +170,13 @@ export const OutfitCard = memo<OutfitCardProps>(({
 
   // Hata olursa fırlatır; menü açık kalır ve hatayı kendi içinde gösterir
   const handleSaveDescription = (description: string) => updatePostDescription(outfit.id, description);
+
+  // Gönderi şikayet edenin ekranından kalkar; kart kaybolacağı için onay genel bildirimle gösterilir
+  const handleReport = async (reason: ReportReason) => {
+    await reportPost(outfit.id, reason);
+    alertService.success(t('postOptions.reported'));
+    onDeleted?.(outfit.id);
+  };
 
   const commentsCount = outfit.commentsCount || (outfit.comments?.length || 0);
   const ratingScore = normalizeRating(outfit.averageRating);
@@ -461,6 +470,7 @@ export const OutfitCard = memo<OutfitCardProps>(({
         onClose={() => setIsOptionsOpen(false)}
         onSelect={handleOption}
         onSaveDescription={handleSaveDescription}
+        onReport={handleReport}
       />
     </View>
   );

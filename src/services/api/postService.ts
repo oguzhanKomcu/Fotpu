@@ -9,6 +9,7 @@ import {
   FeedFilters,
   HashtagDto, LeaderboardDto, LeaderboardPeriod, WeeklyThemeDto, ThemeResultDto,
   HashtagSort,
+  ReportReason,
 } from '@/types/post';
 import { AUDIENCE, Audience } from '@/constants/rules';
 
@@ -127,6 +128,11 @@ export const postService = {
   /** DELETE /api/Posts/{postId} — sadece sahibi. */
   deletePost: async (postId: string): Promise<void> => {
     await apiClient.delete(`/api/Posts/${postId}`);
+  },
+
+  /** Gönderiyi şikayet eder; tekrar şikayet hata vermez. */
+  reportPost: async (postId: string, reason: ReportReason, note?: string): Promise<void> => {
+    await apiClient.post(`/api/Posts/${postId}/report`, { reason, note });
   },
 };
 

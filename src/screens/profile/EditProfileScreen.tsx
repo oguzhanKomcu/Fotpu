@@ -20,6 +20,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useUserStore } from '@/store/userStore';
 import { useTranslation } from '@/store/languageStore';
 import { alertService } from '@/store/alertStore';
+import { moderationMessage } from '@/utils/authErrorHelper';
 import { userService } from '@/services/api/userService';
 import { FotpuImage } from '@/components/common/FotpuImage';
 import { CameraIcon, ChevronLeftIcon } from '@/components/common/Icons';
@@ -139,7 +140,7 @@ export const EditProfileScreen: React.FC = () => {
       if (error?.response?.status === 409) {
         setUsernameError(t('editProfile.usernameTaken'));
       } else {
-        alertService.error(t('editProfile.saveError'));
+        alertService.error(moderationMessage(error) ?? t('editProfile.saveError'));
       }
       return;
     }

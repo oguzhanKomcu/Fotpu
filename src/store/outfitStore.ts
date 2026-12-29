@@ -16,7 +16,8 @@ import { prefetchImages } from '@/components/common/FotpuImage';
 import { PreparedMedia } from '@/services/media/mediaPreparer';
 import { i18n } from '@/localization/i18n';
 import { formatTimeAgo } from '@/utils/timeAgo';
-import { serverMessage } from '@/utils/authErrorHelper';
+import { moderationMessage, serverMessage } from '@/utils/authErrorHelper';
+import { ReportReason } from '@/types/post';
 
 interface OutfitState {
   feedItems: ExtendedPostDto[];
@@ -74,6 +75,8 @@ interface OutfitState {
   removeRating: (postId: string) => Promise<void>;
   /** Gönderiyi siler ve tüm listelerden (akış, keşfet, kaydedilenler, profil) çıkarır. Hata olursa fırlatır. */
   deletePost: (postId: string) => Promise<void>;
+  /** Gönderiyi şikayet eder ve şikayet edenin ekranlarından kaldırır. Hata olursa fırlatır. */
+  reportPost: (postId: string, reason: ReportReason) => Promise<void>;
   /** Açıklamayı günceller (etiketler açıklamadaki #'lerden sunucuda yeniden çıkarılır). Hata olursa fırlatır. */
   updatePostDescription: (postId: string, description: string) => Promise<void>;
   reset: () => void;
@@ -109,6 +112,23 @@ const mapFeedItems = (items: any[], current: ExtendedPostDto[]): ExtendedPostDto
 export const mapPostDto = (dto: any, existing?: ExtendedPostDto): ExtendedPostDto => mapFeedItems([dto], existing ? [existing] : [])[0];
 
 /** Postu tüm listelerde (feed + profil) aynı anda günceller. */
+/** Gönderiyi akıştan, keşfetten, kaydedilenlerden ve profil listesinden çıkarır (silme ve şikayet sonrası). */
+const removePostLocally = (
+  set: (partial: Partial<OutfitState> | ((s: OutfitState) => Partial<OutfitState>)) => void,
+  postId: string
+) => {
+  set((state) => ({
+    feedItems: state.feedItems.filter((p) => p.id !== postId),
+    discoverIds: state.discoverIds.filter((id) => id !== postId),
+    discoverTotal: state.discoverIds.includes(postId) ? Math.max(0, state.discoverTotal - 1) : state.discoverTotal,
+    savedItems: state.savedItems.filter((p) => p.id !== postId),
+  }));
+  const userPosts = useUserStore.getState().userPosts;
+  if (userPosts?.some((p) => p.id === postId)) {
+    useUserStore.setState({ userPosts: userPosts.filter((p) => p.id !== postId) });
+  }
+};
+
 const patchPostEverywhere = (
   set: (partial: Partial<OutfitState> | ((s: OutfitState) => Partial<OutfitState>)) => void,
   postId: string,
@@ -673,6 +693,7 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
       } catch (err: any) {
         console.log('[OutfitStore] Create comment error:', err);
         const errMsg =
+          moderationMessage(err) ||
           serverMessage(err.response?.data?.detail || err.response?.data?.message || err.response?.data?.title) ||
           i18n.t('common.commentSaveError');
         alertService.error(errMsg, i18n.t('common.error'));
@@ -1014,16 +1035,13 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
 
   deletePost: async (postId: string) => {
     await postService.deletePost(postId);
-    set((state) => ({
-      feedItems: state.feedItems.filter((p) => p.id !== postId),
-      discoverIds: state.discoverIds.filter((id) => id !== postId),
-      discoverTotal: state.discoverIds.includes(postId) ? Math.max(0, state.discoverTotal - 1) : state.discoverTotal,
-      savedItems: state.savedItems.filter((p) => p.id !== postId),
-    }));
-    const userPosts = useUserStore.getState().userPosts;
-    if (userPosts?.some((p) => p.id === postId)) {
-      useUserStore.setState({ userPosts: userPosts.filter((p) => p.id !== postId) });
-    }
+    removePostLocally(set, postId);
+  },
+
+  reportPost: async (postId: string, reason: ReportReason) => {
+    await postService.reportPost(postId, reason);
+    // Sunucu da şikayet edilen gönderiyi bu kullanıcının akışında artık göstermez
+    removePostLocally(set, postId);
   },
 
   updatePostDescription: async (postId: string, description: string) => {
